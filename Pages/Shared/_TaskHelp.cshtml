@@ -40,7 +40,7 @@
                 <input id="task-help-input" maxlength="250" autocomplete="off" aria-describedby="task-help-language" required />
                 <button type="submit">Send</button>
             </div>
-            <small id="task-help-language" data-i18n>You can ask questions in English, Filipino, or Taglish.</small>
+            <small id="task-help-language" data-i18n>English / Filipino help; other languages use AI when available. Clarification may be needed.</small>
         </form>
         @if (User.Identity?.IsAuthenticated != true)
         {

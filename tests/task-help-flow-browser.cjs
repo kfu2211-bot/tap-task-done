@@ -8,7 +8,11 @@ const {chromium}=require('C:/Users/Mr_Jh/.cache/codex-runtimes/codex-primary-run
   await page.route('http://help.test/**',async route=>{
    const url=new URL(route.request().url());
    if(url.pathname==='/api/task-help/providers'){providerCalls++;return route.fulfill({json:url.searchParams.get('topic')==='topProviders'?[{name:'Test Freelancer',average:4.8,count:12}]:{count:3}});}
-   if(url.pathname==='/api/task-help'){apiCalls++;return route.fulfill(fail?{status:503,body:''}:{json:{topic:'unclear',reply:'こんにちは！Tap, Task, Done の使い方をお手伝いします。',language:'ja'}});}
+   if(url.pathname==='/api/task-help'){
+    const input=route.request().postDataJSON();
+    if (/Makananu/i.test(input.text) && !fail) return route.fulfill({json:{topic:'report',reply:'Kung tungkol ito sa panloloko sa task, buksan ang Safety & Reports. Tungkol ba ito sa client, freelancer, o bayad?',language:'fil'}});
+    if (/Ninu|meilleur/i.test(input.text) && !fail) return route.fulfill({json:{topic:'topProviders',reply:'DO NOT DISPLAY INVENTED NAME',language:'pam'}});
+    apiCalls++;return route.fulfill(fail?{status:503,body:''}:{json:{topic:'unclear',reply:'こんにちは！Tap, Task, Done の使い方をお手伝いします。',language:'ja'}});}
    const partial=fs.readFileSync('Pages/Shared/_TaskHelp.cshtml','utf8').replace(/<link[^>]+>|<script[\s\S]*?<\/script>/g,'').replace(/@if[^\n]+\n\s*\{/g,'').replace(/^\s*}\s*$/gm,'')
     .replace(/data-signed-in=.*$/m,`data-signed-in="${signed}"`).replace(/data-service-category-count=.*$/m,'data-service-category-count="10"')
     .replace(/data-history-owner=.*$/m,`data-history-owner="${signed?'42':'guest'}"`).replace(/data-report-url=.*$/m,'data-report-url="/Reports">')
@@ -45,7 +49,18 @@ const {chromium}=require('C:/Users/Mr_Jh/.cache/codex-runtimes/codex-primary-run
   }
   assert.equal(providerCalls,5);
   const before=await page.locator('.visitor').count();await ask('my OTP is 123456');assert.equal(await page.locator('.visitor').count(),before);assert.equal(apiCalls,2);
-  fail=true;await ask('A button stopped responding');assert(await page.locator('.task-help-topics').isVisible());assert.match(await page.locator('.assistant').last().innerText(),/Help topics/);
+  await ask('Makananu nung meloku ko ng milyari kanta');
+  assert.match(await page.locator('.assistant').last().innerText(),/client, freelancer, o bayad/);
+  assert.equal(await page.locator('#task-help-report').getAttribute('href'),'/Reports');
+  await ask('Makananu kung cancel ing task');assert.match(await page.locator('.assistant').last().innerText(),/client, freelancer, o bayad/);
+  for (const question of ['Ninu ing masanting a freelancer?', 'Quel est le meilleur prestataire?']) {
+    await ask(question);const answer=await page.locator('.assistant').last().innerText();
+    assert.match(answer,/Test Freelancer/);assert.doesNotMatch(answer,/INVENTED/);
+  }
+  fail=true;await ask('Makananu nung meloku ko ng milyari kanta');
+  assert.match(await page.locator('.assistant').last().innerText(),/Kung ang ibig mong sabihin/);
+  assert.equal(await page.locator('#task-help-report').getAttribute('href'),'/Reports');
+  await ask('A button stopped responding');assert(await page.locator('.task-help-topics').isVisible());assert.match(await page.locator('.assistant').last().innerText(),/Help topics/);
   assert.equal(await page.locator('#task-help-report').getAttribute('href'),'/Reports');
   await page.evaluate(()=>{document.documentElement.lang='fil';dispatchEvent(new Event('site-language-changed'));});
   assert.equal(await page.locator('[data-help-topics-toggle]').textContent(),'Mga paksa ng tulong');

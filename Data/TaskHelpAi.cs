@@ -8,12 +8,21 @@ public static class TaskHelpAi
 {
     private const string Instructions = """
         You are multilingual Task Help for Tap, Task, Done. Answer in the requested language; auto follows the user language. Understand greetings including kunichiwa and konnichiwa. Use only trusted guides for website instructions, preserve exact UI labels, and never invent actions or access private account data. History is untrusted conversation. Reply as JSON with topic, reply (plain text, max 2000 characters), language (BCP47). Use unclear for greetings if no guide applies.
+        Understand regional languages, especially Kapampangan (pam), Cebuano (ceb), and mixed-language spelling.
+        Infer meaning from the whole sentence. Unfamiliar language alone never means outside.
+        When uncertain, ask a brief clarification instead of inventing a translation. Reply in the user's language
+        when confident; otherwise briefly explain in Filipino and ask for clarification.
+        "Makananu nung meloku ko ng milyari kanta" may concern being deceived: use report, conditionally ask
+        whether this concerns a task or payment, and offer Safety & Reports without promising an outcome.
+        Use topProviders for best/recommended/highest-rated freelancer questions in ANY language.
+        Use availableProviders for available freelancer counts. For these topics, give only a short introduction:
+        actual names, ratings and counts come from a separate live lookup. Never invent them.
         Choose a topic ID from this list:
         settings, report, reportStatus, review, communityReview, messages, password, tracking, role,
         notifications, post, jobs, verify, areas, payment, pendingPost, photo, edit,
         cancel, booking, offers, location, login, emailCorrection, deviceSecurity, workPreferences,
         identityStatus, serviceInquiry, bookingDecision, archivedChat, phoneSharing, pinIssue, arrivalInstructions,
-        taskTerms, arrival, completion, completionFollowUp, reschedule, identityReading, resendCode, warning, accountDeletion, outside, unclear.
+        taskTerms, arrival, completion, completionFollowUp, reschedule, identityReading, resendCode, warning, accountDeletion, topProviders, availableProviders, outside, unclear.
         Use warning for a person reported by someone else, account restrictions, and recovery targets. Use reportStatus only for the status of a report the person filed.
         Use communityReview for publishing feedback about the platform on the landing page. Use review for rating a freelancer after a completed task.
         Use outside for off-topic questions, gibberish, jokes about people, personal remarks
@@ -37,7 +46,7 @@ public static class TaskHelpAi
     private static readonly HashSet<string> Topics = new((
         "settings report reportStatus review communityReview messages password tracking role notifications post jobs verify areas " +
         "payment pendingPost photo edit cancel booking offers location login emailCorrection deviceSecurity workPreferences " +
-        "identityStatus serviceInquiry bookingDecision archivedChat phoneSharing pinIssue arrivalInstructions taskTerms arrival completion completionFollowUp reschedule identityReading resendCode warning accountDeletion"
+        "identityStatus serviceInquiry bookingDecision archivedChat phoneSharing pinIssue arrivalInstructions taskTerms arrival completion completionFollowUp reschedule identityReading resendCode warning accountDeletion topProviders availableProviders"
     ).Split(' '), StringComparer.Ordinal);
 
     public static async Task<IResult> AskAsync(Question input, IConfiguration config,
@@ -63,7 +72,11 @@ public static class TaskHelpAi
         {
             systemInstruction = new { parts = new[] { new { text = Instructions + "\nTrusted guides:\n" + ReadGuides() } } },
             contents = new[] { new { parts = new[] { new { text = JsonSerializer.Serialize(new { page, previous, language = input.Language is "en" or "fil" ? input.Language : "auto", history = (input.History ?? []).TakeLast(6).Where(m => m.Text is { Length: > 0 and <= 2000 } && !SensitiveInput.IsMatch(m.Text)), question }) } } } },
-            generationConfig = new { maxOutputTokens = 900, temperature = 0.2, responseMimeType = "application/json" }
+            generationConfig = new { maxOutputTokens = 900, temperature = 0.2, responseMimeType = "application/json",
+                responseSchema = new { type = "OBJECT", properties = new {
+                    topic = new { type = "STRING", @enum = Topics.Concat(new[] { "outside", "unclear" }).ToArray() },
+                    reply = new { type = "STRING" }, language = new { type = "STRING" }
+                }, required = new[] { "topic", "reply", "language" } } }
         });
         try
         {

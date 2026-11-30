@@ -305,8 +305,8 @@ taskHelpLaunch.addEventListener("click", () => taskHelp.showModal());
 taskHelp.addEventListener("close", () => taskHelpLaunch.focus());
 
 const helpCopy = {
-    en: ["What would you like to do?", "Type your question", "Send", "Ask in your language. AI translation requires a connection.", "Post a task", "Find jobs", "Verify my identity", "Service areas", "Report an issue"],
-    fil: ["Ano ang gusto mong gawin?", "I-type ang tanong mo", "Ipadala", "Magtanong sa iyong wika. Kailangan ng koneksyon para sa AI translation.", "Mag-post ng task", "Maghanap ng trabaho", "Magpa-verify", "Saan available?", "Mag-report"]
+    en: ["What would you like to do?", "Type your question", "Send", "English / Filipino help; other languages use AI when available. Clarification may be needed.", "Post a task", "Find jobs", "Verify my identity", "Service areas", "Report an issue"],
+    fil: ["Ano ang gusto mong gawin?", "I-type ang tanong mo", "Ipadala", "May English / Filipino help; AI ang gamit sa ibang wika kapag available. Maaaring humingi ng paglilinaw.", "Mag-post ng task", "Maghanap ng trabaho", "Magpa-verify", "Saan available?", "Mag-report"]
 };
 function setHelpInterfaceLanguage(language) {
     const [prompt, inputLabel, send, hint, ...topics] = helpCopy[language];
@@ -335,7 +335,7 @@ function showHelpLinkForTopic(topic, language) {
     }
     else if (helpDestinations[topic]) helpLink(...helpDestinations[topic],language,['password','login'].includes(topic));
 }
-const needsTranslation = text => /[^\u0000-\u024f\s]/u.test(text) || /\b(?:konn?ichiwa|kunichiwa|hola|bonjour|ciao|hallo|japanese|chinese|korean|arabic|spanish|french|german|cebuano|kapampangan|bisaya|cómo|unsaon|palihog|maayong|makananu|malyari)\b/i.test(text);
+const needsTranslation = text => /[^\u0000-\u024f\s]/u.test(text) || /\b(?:konn?ichiwa|kunichiwa|hola|bonjour|ciao|hallo|japanese|chinese|korean|arabic|spanish|french|german|cebuano|kapampangan|bisaya|cómo|unsaon|palihog|maayong|makananu|malyari|meloku|miloku|nanu|ninu|ninung|nokarin|nukarin|masanting|aliwa)\b/i.test(text);
 const interfaceLanguage = () => document.documentElement.lang === "fil" ? "fil" : "en";
 setHelpInterfaceLanguage(interfaceLanguage());
 window.addEventListener("site-language-changed", () => setHelpInterfaceLanguage(interfaceLanguage()));
@@ -346,7 +346,7 @@ taskHelp.querySelectorAll("[data-topic]").forEach(button => {
         showTaskHelpAnswer(button.dataset.topic, interfaceLanguage());
     });
 });
-async function answerMarketplaceQuestion(question, language) {
+async function answerMarketplaceQuestion(question, language, forcedTopic = null) {
     const en = language === "en";
     if (/categor(?:y|ies)|kategorya/i.test(question) && /\b(?:ilan|how many|count)\b/i.test(question)) {
         const count = taskHelp.dataset.serviceCategoryCount;
@@ -355,9 +355,9 @@ async function answerMarketplaceQuestion(question, language) {
         return true;
     }
 
-    const top = /\b(?:top|highest[ -]?rated|best(?:[ -]rated)?|pinakamataas|(?:pinaka\s*)?magaling|mahusay|recommended|recommend|rekomendado|leaderboard|ranking)\b/i.test(question) &&
+    const top = forcedTopic === "topProviders" || /\b(?:top|highest[ -]?rated|best(?:[ -]rated)?|pinakamataas|(?:pinaka\s*)?magaling|mahusay|recommended|recommend|rekomendado|leaderboard|ranking)\b/i.test(question) &&
         (/provider|freelancer|rating|leaderboard/i.test(question) || previousHelpTopic === "topProviders");
-    const available = /\b(?:ilan|how many|count)\b/i.test(question) &&
+    const available = forcedTopic === "availableProviders" || /\b(?:ilan|how many|count)\b/i.test(question) &&
         /available|libre|bakante/i.test(question) && /freelancer|provider/i.test(question);
     if (!top && !available) return false;
     if (taskHelp.dataset.signedIn !== "true") {
@@ -468,7 +468,7 @@ document.querySelector("#task-help-question").addEventListener("submit", async e
     }
     const reportedAccount = /\b(?:report(?:ed)?|ni-report|nireport|reported|warning|suspend(?:ed)?|restricted)\b/i.test(question) &&
         /\b(?:my\s+(?:acc|account)|(?:acc|account)\s+ko|ako)\b/i.test(question);
-    if (reportedAccount) {
+    if (!translateQuestion && reportedAccount) {
         addHelpMessage(language === "en"
             ? "If someone reported your account, Task Help can’t see the case or remove the report. Check the report or moderation notice you received in Notifications or by email. If your notice shows a recovery target of 3 completed tasks, complete 3 separate tasks after the warning and make sure the client confirms each as Completed. The warning clears automatically once you reach the target. If you received a restriction notice, follow its instructions. If you believe there’s a mistake and can still sign in, use Safety & Reports to explain what happened and include any relevant evidence."
             : "Kung may nag-report sa account mo, walang access ang Task Help sa case at hindi nito matatanggal ang report. Tingnan ang report o moderation notice na natanggap mo sa Notifications o email. Kung nakalagay na 3 completed tasks ang recovery target mo, kailangan ng 3 magkakaibang task na kinumpirma ng client bilang Completed pagkatapos ma-issue ang warning. Awtomatikong mawawala ang warning kapag naabot ang target. Kung may restriction notice, sundin ang nakasaad doon. Kung sa tingin mo ay may pagkakamali at nakaka-sign in ka pa, gamitin ang Safety & Reports para ipaliwanag ang nangyari at magbigay ng ebidensiya.", "assistant", language);
@@ -477,12 +477,12 @@ document.querySelector("#task-help-question").addEventListener("submit", async e
     }
     const asksWhere = /^(?:saan(?:\s+(?:po|yun|iyon|doon|dito))?(?:\s+(?:yan|iyan))?|where(?:\s+is\s+it)?)\s*[?!.]*$/i.test(question);
     const asksAboutRole = /\b(?:role|roles)\b/i.test(question) && /\b(?:saan|paano|pano|makikita|palitan|change|switch|where|select|choose|work)\b/i.test(question);
-    if (asksAboutRole || (asksWhere && previousHelpTopic === "role")) {
+    if (!translateQuestion && (asksAboutRole || (asksWhere && previousHelpTopic === "role"))) {
         showTaskHelpAnswer("role", language);
         button.disabled = false;
         return;
     }
-    if (asksWhere && previousHelpTopic && !["topProviders", "availableProviders"].includes(previousHelpTopic)) {
+    if (!translateQuestion && asksWhere && previousHelpTopic && !["topProviders", "availableProviders"].includes(previousHelpTopic)) {
         showTaskHelpAnswer(previousHelpTopic, language);
         button.disabled = false;
         return;
@@ -511,12 +511,21 @@ document.querySelector("#task-help-question").addEventListener("submit", async e
             addHelpMessage(language === "en" ? "Remove personal details or codes and try again." : "Alisin ang personal na detalye o code at subukan ulit.", "assistant", language);
             return;
         }
+        if (topic === "topProviders" || topic === "availableProviders") {
+            await answerMarketplaceQuestion(question, language, topic);
+            return;
+        }
         const recognized = Object.hasOwn(appGuides, topic) || Object.hasOwn(english, topic) || Object.hasOwn(specificAnswers, topic);
         if (typeof reply === "string" && reply.length > 0 && reply.length <= 2000) {
             addHelpMessage(reply, "assistant", /^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8}){0,2}$/.test(detectedLanguage || "") ? detectedLanguage : language);
             if (recognized) { previousHelpTopic = topic; showHelpLinkForTopic(topic, language); }
         } else showTaskHelpAnswer(recognized ? topic : undefined, language, topic === "unclear");
     } catch {
+        if (/\b(?:meloku|miloku|naloko|scammed)\b/i.test(question)) {
+            addHelpMessage("Kung ang ibig mong sabihin ay naloko ka sa task o bayad, itago ang conversation at ebidensiya at buksan ang Safety & Reports. Tungkol ba ito sa client, freelancer, o payment? Hindi available ang AI language help ngayon, kaya Filipino muna ang gabay.", "assistant", "fil");
+            helpLink(taskHelp.dataset.reportUrl, "Safety & Reports", "fil");
+            return;
+        }
         addHelpMessage(language === "en"
             ? "The question lookup is unavailable. You can still use Help topics below. For a problem with a task, open Safety & Reports."
             : "Hindi magamit ang question lookup. Magagamit pa rin ang Help topics sa ibaba. Para sa problema sa task, buksan ang Safety & Reports.", "assistant", language);
