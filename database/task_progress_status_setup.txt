@@ -1,0 +1,15 @@
+Completion follow-up database repair
+
+1. Select the application database used by the live Render service.
+2. Run mysql_task_progress_status_length.sql once in that database.
+   It widens only task_progress_events.Status from an existing smaller VARCHAR
+   to VARCHAR(64). It preserves existing records and never narrows a wider column.
+3. Deploy the matching application model change. New installations should use
+   mysql_task_progress.sql, which also creates the column as VARCHAR(64).
+4. Retry Request admin review from the freelancer's Tracking page.
+   Success creates the report and progress event in one transaction. A failed
+   transaction does not leave a partial report. No task is auto-completed.
+
+The old VARCHAR(24) cannot store completion-review-requested (27 characters),
+completion-review-response (26), or completion-client-reminded (25).
+Updating only the C# model does not alter an existing database column.

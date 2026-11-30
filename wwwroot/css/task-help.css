@@ -214,3 +214,11 @@ html body button.task-help-launch:not([hidden]) {
 }
 
 .task-help-history .task-help-bubble { white-space: pre-line; }
+.task-help .task-help-topic-toggle { justify-self:start; padding:8px 14px; border:1px solid #9ebdac; background:#edf5ee; color:#164936; font-weight:600; }
+.task-help { overflow-y:auto; overscroll-behavior:contain; }
+.task-help { font:14px/1.45 system-ui,sans-serif; }
+.task-help header { position:sticky; top:0; z-index:2; }
+.task-help .task-help-topics button { white-space:normal; line-height:1.35; padding-block:9px; }
+.task-help[data-chat-view="true"] .task-help-topics { max-height:140px; overflow-y:auto; align-content:flex-start; }
+.task-help[data-chat-view="true"] .task-help-topics:not([hidden]) ~ .task-help-history { min-height:100px; max-height:160px; }
+html[data-theme="dark"] body .task-help .task-help-topic-toggle { background:#20392e; color:#edf5ef; border-color:#567264; }

@@ -11,6 +11,7 @@
     <Content Remove="tests/**" />
     <None Remove="tests/**" />
     <EmbeddedResource Include="Data/bacolor-boundary.geojson" LogicalName="BacolorBoundary.geojson" />
+    <EmbeddedResource Include="Data/task-help-guides.json" LogicalName="TaskHelpGuides.json" />
     <Folder Include="wwwroot\images\" />
     <Content Update="appsettings.Gmail.json" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" />
   </ItemGroup>

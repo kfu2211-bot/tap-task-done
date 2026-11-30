@@ -53,6 +53,7 @@ const filipino = {
 };
 
 function questionLanguage(question) {
+    if (/^(?:hi|hello|hey|okay|ok|yes|sige|oo|opo|noted|salamat|thanks|thank you)[\s!.?]*$/i.test(question)) return /salamat|sige|opo|\boo\b/i.test(question) ? 'fil' : lastQuestionLanguage;
     if (question.split(/\s+/).length === 1 && /^(settings|tracking|messages|verification|report|help|offers|booking)\W*$/.test(question)) return lastQuestionLanguage;
     const hasFilipino = /\b(paano|pano|ba|dito|saan|ano|bakit|kailan|ako|ko|ninyo|maghanap|trabaho|gawain|sumbong|reklamo|pagkakakilanlan|mensahe|paraan|puwede|pwede|ayaw|gumagana|nawala|lumalabas|palitan|gusto|kailangan|tulong|kumusta|salamat|hindi|wala|naman|kasi|yung|ung|nyo)\b/.test(question) ||
         /\b(?:mag|i|na|pa)-[a-z]+/.test(question);
@@ -77,6 +78,10 @@ const specificAnswers = {
 };
 
 const appGuides = {
+    resendCode: ["For sign-in codes, the resend wait starts at 10 seconds, then 15, 20, 25 seconds, increasing by 5 seconds for each send within the recent send window. Use the latest code; it expires after 10 minutes. Never send your code to Task Help.", "Sa sign-in code, 10 segundo muna ang resend wait, kasunod ang 15, 20, 25, at dagdag na 5 segundo bawat pagpapadala sa recent send window. Gamitin ang pinakabagong code; 10 minuto ang bisa nito. Huwag ipadala ang code sa Task Help.", "/Login"],
+    reschedule: ["Before an offer or booking is accepted, the client can adjust its schedule in My Tasks. After acceptance, open Tracking and request a schedule change. The current schedule remains in effect until both participants approve the new details. Task Help does not change the schedule for you.", "Bago tanggapin ang alok o booking, puwedeng ayusin ng client ang schedule sa My Tasks. Kapag accepted na, humiling ng pagbabago sa Tracking. Mananatili ang kasalukuyang schedule hanggang pareho ninyong aprubahan ang bago. Hindi binabago ng Task Help ang schedule.", "/Tracking"],
+    completionFollowUp: ["After Mark work finished, the client reviews and confirms completion in Tracking. If confirmation is still pending after 24 hours, the assigned freelancer can request admin review. Both participants can add responses. The job does not complete automatically. Short Jobs can accept other non-conflicting work while awaiting completion; Long and Multi-Day jobs stay locked until confirmation or a reviewed resolution.", "Pagkatapos ng Mark work finished, susuriin at kukumpirmahin ng client ang completion sa Tracking. Pagkalipas ng 24 oras na pending, puwedeng humiling ng admin review ang assigned freelancer. Parehong puwedeng magdagdag ng paliwanag. Walang automatic completion. Puwede ang ibang hindi conflicting na trabaho para sa Short Job; naka-lock pa ang Long at Multi-Day hanggang confirmation o reviewed resolution.", "/Tracking"],
+    identityReading: ["Choose the correct ID type and printed number. Crop or rotate the photo if needed, keeping all ID edges visible. If automatic reading is uncertain or differs from your entry, check the details and choose Retry ID check or Continue to camera for manual review. Complete the selfie and submit; your identity stays pending until an admin approves it. A corrupt or unsupported file must be replaced first.", "Piliin ang tamang ID type at printed number. I-crop o i-rotate kung kailangan at panatilihing kita ang buong ID. Kung hindi tiyak o iba ang automatic reading, suriin ang detalye at piliin ang Retry ID check o Continue to camera para sa manual review. Kumpletuhin ang selfie at isumite; pending pa hanggang aprubahan ng admin. Palitan muna ang corrupt o unsupported na file.", "/IdentityVerification"],
     emailCorrection: ["On Verify your email, expand Change email. Enter the corrected address and your registration password. Select Send code to corrected email and verify the latest six-digit code.", "Sa Verify your email, buksan ang Change email. Ilagay ang tamang address at registration password. Pindutin ang Send code to corrected email at i-verify ang pinakabagong code.", "/Login"],
     deviceSecurity: ["If sign-in asks for a device code, check your email and enter the latest code. To manage sessions after signing in, open Settings → Security & devices. When sign-in is rate limited, wait up to five minutes before trying again.", "Kung humingi ng device code, tingnan ang email at ilagay ang pinakabagong code. Para i-manage ang sessions, pumunta sa Settings → Security & devices. Kung may login cooldown, maghintay nang hanggang limang minuto bago ulitin.", "/Security"],
     workPreferences: ["Open Settings → Work role. For Freelancer or Client & Freelancer, select your services and areas, enter rates if needed, and set availability. Select Save changes and accept any required agreements.", "Sa Settings → Work role, piliin ang Freelancer o Client & Freelancer. Piliin ang services at areas, ilagay ang rates kung kailangan, at i-set ang availability. Pindutin ang Save changes at tanggapin ang required agreements.", "/Settings#work-preferences"],
@@ -100,6 +105,11 @@ const pageName = location.pathname.split("/").filter(Boolean).pop()?.toLowerCase
 const helpPage = helpPages.has(pageName) ? pageName : null;
 
 const guidePatterns = [
+    ["cancel", /^(?!.*(?:account|deletion)).*(?:cancel|withdraw|kansela|umatras)/i],
+    ["resendCode", /resend|\botp\b|sign.in code|login code|verification code/i],
+    ["completionFollowUp", /completion follow.up|admin review|client.*(?:not|hindi|di|ayaw).*confirm|(?:short|long|multi.day).*job.*(?:lock|ibang|other)|awaiting.*confirmation/i],
+    ["reschedule", /resched|change.*schedule|schedule.*change|(?:palit|baguhin|ibahin).*oras|conflict.*schedule/i],
+    ["identityReading", /\bocr\b|crop.*(?:id|photo)|(?:id|license).*(?:read|basa|match)|(?:di|hindi).*mabasa/i],
     ["warning", /\b(?:warning|suspension|offense|recovery target|my (?:acc|account).*reported|(?:acc|account) ko.*(?:report|suspend))\b/i],
     ["emailCorrection", /(?:wrong|correct|change|mali|palit).*email|email.*(?:typo|mali)/i],
     ["deviceSecurity", /new.device|device code|security.*devices|(?:login|sign.in).*429|(?:sign out|logout).*device/i],
@@ -117,6 +127,27 @@ const guidePatterns = [
     ["accountDeletion", /delete.*account|account.*deletion|(?:bura|tanggal).*account/i]
 ];
 
+guidePatterns.push(
+    ['reportStatus', /report.*(?:status|history)|status.*report/i],
+    ['report', /report.*(?:issue|problem|user|scam)|mag.report|reklamo|sumbong/i],
+    ['password', /forgot.*password|reset.*password|nakalimutan.*password/i],
+    ['role', /work role|(?:change|switch|palit|baguhin).*role/i],
+    ['review', /service ratings|\bratings?\b|rate.*(?:client|freelancer)|review.*(?:client|freelancer)/i],
+    ['post', /post.*task|mag.post|magpost/i], ['jobs', /find.*jobs?|maghanap.*(?:work|trabaho)|hanap.*trabaho/i],
+    ['verify', /identity verification|verify.*identity|magpa.verify/i], ['areas', /service areas?|saan.*available/i],
+    ['messages', /\bmessages\b|paano.*(?:chat|mensahe)/i], ['offers', /\boffers?\b|\balok\b/i],
+    ['tracking', /\btracking\b|task progress|progreso/i], ['settings', /\bsettings\b/i],
+    ['payment', /\bpayments?\b|\bbayad\b|\bmagbayad\b/i], ['booking', /\bbook(?:ing)?\b/i]
+);
+// Keep guidance aligned with the current bilateral work flow and role-based ratings.
+english.review = 'Open Service Ratings to see ratings received and given for your role. To rate a participant, open the completed task in Tracking. A client rates the freelancer; a freelancer rates the client.';
+filipino.review = 'Sa Service Ratings makikita ang natanggap at ibinigay mong ratings ayon sa role. Para mag-rate, buksan ang completed task sa Tracking. Freelancer ang ire-rate ng client; client naman ang ire-rate ng freelancer.';
+taskHelpAnswers.review = filipino.review;
+english.verify = 'Open Identity Verification, choose your ID type, enter its printed number and upload the ID. Complete the guided selfie, review and submit. If automatic reading is uncertain, choose manual admin review when offered. Your request stays pending until approval. Email verification uses a separate code.';
+filipino.verify = 'Sa Identity Verification, piliin ang ID type, ilagay ang printed number at i-upload ang ID. Kumpletuhin ang guided selfie, suriin at isumite. Kung hindi tiyak ang automatic reading, piliin ang manual admin review kapag inialok. Pending pa hanggang approval. Hiwalay ang code para sa email verification.';
+taskHelpAnswers.verify = filipino.verify;
+specificAnswers.cancel = ['Before travel, the client can cancel from My Tasks with a reason. After travel or work starts, send a cancellation request in Tracking for the other participant to review. After 24 hours without a decision, request admin review. A request does not immediately cancel the job.', 'Bago mag-travel, puwedeng magkansela ang client sa My Tasks na may dahilan. Kapag nagsimula na ang biyahe o trabaho, humiling ng cancellation sa Tracking para suriin ng kausap. Kung walang desisyon pagkalipas ng 24 oras, humiling ng admin review. Hindi agad cancelled kapag nag-request.', 'Bago mag-travel, puwedeng magkansela ang client sa My Tasks na may dahilan. Kapag nagsimula na ang biyahe o trabaho, humiling ng cancellation sa Tracking para suriin ng kausap. Kung walang desisyon pagkalipas ng 24 oras, humiling ng admin review. Hindi agad cancelled kapag nag-request.'];
+appGuides.taskTerms = ['Review price, scope, schedule and destination in Tracking. An unchanged Short Job can use its accepted terms without another confirmation step. Changed terms need both participants to approve the same version. Long and Multi-Day jobs retain the explicit agreement step.', 'Suriin ang presyo, scope, schedule at destination sa Tracking. Sa Short Job na walang binago, maaaring gamitin ang accepted terms nang walang panibagong confirmation. Kailangan ng parehong approval kapag may pagbabago. May explicit agreement step pa rin ang Long at Multi-Day.', '/Tracking'];
 const followUp = {
     en: ["Sorry, I can only help with questions about Tap, Task, Done. I’m the app’s virtual assistant. Ask me about posting tasks, finding work, or using your account.", "What are you trying to do in Tap, Task, Done? Tell me which page or step you’re on."],
     fil: ["Pasensya na, virtual assistant ako ng Tap, Task, Done. Masasagot ko lang ang mga tanong tungkol sa paggamit ng app, gaya ng pag-post ng task o paghahanap ng trabaho.", "Ano ang sinusubukan mong gawin sa Tap, Task, Done? Sabihin mo kung saang page o hakbang ka na."],
@@ -133,20 +164,25 @@ let savedMessages = [];
 const helpPrompt = taskHelp.querySelector("[data-help-prompt]");
 const helpTopics = taskHelp.querySelector(".task-help-topics");
 let conversationStarted = false;
+let topicsExpanded = false;
+const helpTopicsToggle = taskHelp.querySelector('[data-help-topics-toggle]');
 
 function updateHelpView() {
-    const chatView = conversationStarted || taskHelpInput.value.trim().length > 0;
+    const chatView = conversationStarted;
+    taskHelp.dataset.chatView = String(chatView);
     helpPrompt.hidden = chatView;
-    helpTopics.hidden = chatView;
+    helpTopics.hidden = chatView && !topicsExpanded;
+    if (helpTopicsToggle) { helpTopicsToggle.hidden = !chatView; helpTopicsToggle.setAttribute('aria-expanded', String(topicsExpanded)); }
     helpHistory.hidden = !chatView;
 }
 
 taskHelpInput.addEventListener("input", updateHelpView);
+helpTopicsToggle?.addEventListener('click', () => { topicsExpanded = !topicsExpanded; updateHelpView(); });
 
 function addHelpMessage(message, speaker, language, save = true) {
     const bubble = document.createElement("p");
     bubble.className = "task-help-bubble " + speaker;
-    bubble.lang = language === "en" ? "en" : "fil";
+    bubble.lang = language === "taglish" ? "fil" : language; bubble.translate = false;
     const label = document.createElement("strong");
     label.textContent = speaker === "assistant" ? "Task Help" : language === "en" ? "You" : "Ikaw";
     bubble.append(label, document.createTextNode(message));
@@ -189,6 +225,22 @@ window.addEventListener("storage", event => {
 });
 
 let previousHelpTopic;
+const helpDestinations = {
+    settings: ['/Settings','Settings'], role: ['/Settings#work-preferences','Settings'], photo: ['/Settings?view=profile','Settings'],
+    post: ['/FindPost?mode=post','Post a task'], jobs: ['/FindPost?mode=jobs','Find jobs'], verify: ['/IdentityVerification','Identity Verification'],
+    review: ['/Reviews','Service Ratings'], communityReview: ['/Tracking','Tracking'], messages: ['/Messages','Messages'],
+    password: ['/ForgotPassword','Forgot password?'], tracking: ['/Tracking','Tracking'], notifications: ['/Notifications','Notifications'],
+    edit: ['/MarketTasks?view=mine','My Tasks'], cancel: ['/Tracking','Tracking'], booking: ['/FindPost','Find a Freelancer'],
+    offers: ['/MarketTasks?view=mine','My Tasks'], location: ['/FindPost?mode=post','Post a task'], login: ['/Login','Log in'],
+    report: ['/Reports','Safety & Reports'], reportStatus: ['/Reports','Safety & Reports']
+};
+function helpLink(path, label, language, isPublic = false) {
+    taskHelpReport.dataset.helpPath = path; taskHelpReport.dataset.helpLabel = label; taskHelpReport.dataset.helpPublic = String(isPublic);
+    const accessible = taskHelp.dataset.signedIn === 'true' || isPublic;
+    taskHelpReport.href = accessible ? path : '/Login';
+    taskHelpReport.textContent = accessible ? (language === 'en' ? `Open ${label}` : `Buksan ang ${label}`) : (language === 'en' ? 'Log in' : 'Mag-log in');
+    taskHelpReport.hidden = false;
+}
 
 function showTaskHelpAnswer(topic, language = "taglish", unclear = false) {
     const answers = language === "en" ? english : language === "fil" ? filipino : taskHelpAnswers;
@@ -199,7 +251,7 @@ function showTaskHelpAnswer(topic, language = "taglish", unclear = false) {
     if (topic) previousHelpTopic = topic;
     if (Object.hasOwn(appGuides, topic)) {
         const [en, fil, path] = appGuides[topic];
-        const publicGuide = topic === "emailCorrection" || topic === "deviceSecurity";
+        const publicGuide = ['emailCorrection','deviceSecurity','resendCode'].includes(topic);
         const signedIn = taskHelp.dataset.signedIn === "true";
         const prefix = !signedIn && !publicGuide ? (language === "en" ? "Log in first. " : "Mag-log in muna. ") : "";
         addHelpMessage(prefix + (language === "en" ? en : fil), "assistant", language);
@@ -208,6 +260,7 @@ function showTaskHelpAnswer(topic, language = "taglish", unclear = false) {
             ? (language === "en" ? "Open relevant page" : "Buksan ang kaugnay na page")
             : (language === "en" ? "Log in" : "Mag-log in");
         taskHelpReport.hidden = false;
+        showHelpLinkForTopic(topic, language);
         return;
     }
     if (!taskHelpReport.hidden) {
@@ -222,6 +275,7 @@ function showTaskHelpAnswer(topic, language = "taglish", unclear = false) {
             ? (language === "en" ? "Use the button below to open Safety & Reports." : "Pindutin ang button sa ibaba para buksan ang Safety & Reports.")
             : (language === "en" ? "Use the button below to log in. After signing in, open Safety & Reports from your dashboard menu." : "Mag-log in gamit ang button sa ibaba. Pagkapasok, buksan ang Safety & Reports sa menu ng dashboard.");
         addHelpMessage(direction + " " + nextStep, "assistant", language);
+        helpLink('/Reports','Safety & Reports',language);
         return;
     }
     if (topic) {
@@ -231,6 +285,9 @@ function showTaskHelpAnswer(topic, language = "taglish", unclear = false) {
             ? (language === "en" ? "Log in first to access these options. " : "Mag-log in muna para makita ang mga option na ito. ")
             : "";
         addHelpMessage(signIn + answer, "assistant", language);
+        if (helpDestinations[topic]) {
+            const [path,label] = helpDestinations[topic]; helpLink(path,label,language,['password','login'].includes(topic));
+        }
         return;
     }
     const [redirect, clarify] = followUp[language];
@@ -248,8 +305,8 @@ taskHelpLaunch.addEventListener("click", () => taskHelp.showModal());
 taskHelp.addEventListener("close", () => taskHelpLaunch.focus());
 
 const helpCopy = {
-    en: ["What would you like to do?", "Type your question", "Send", "You can ask questions in English, Filipino, or Taglish.", "Post a task", "Find jobs", "Verify my identity", "Service areas", "Report an issue"],
-    fil: ["Ano ang gusto mong gawin?", "I-type ang tanong mo", "Ipadala", "Magtanong sa English, Filipino, o Taglish.", "Mag-post ng task", "Maghanap ng trabaho", "Magpa-verify", "Saan available?", "Mag-report"]
+    en: ["What would you like to do?", "Type your question", "Send", "Ask in your language. AI translation requires a connection.", "Post a task", "Find jobs", "Verify my identity", "Service areas", "Report an issue"],
+    fil: ["Ano ang gusto mong gawin?", "I-type ang tanong mo", "Ipadala", "Magtanong sa iyong wika. Kailangan ng koneksyon para sa AI translation.", "Mag-post ng task", "Maghanap ng trabaho", "Magpa-verify", "Saan available?", "Mag-report"]
 };
 function setHelpInterfaceLanguage(language) {
     const [prompt, inputLabel, send, hint, ...topics] = helpCopy[language];
@@ -262,12 +319,29 @@ function setHelpInterfaceLanguage(language) {
     taskHelp.querySelector('label[for="task-help-input"]').textContent = inputLabel;
     taskHelp.querySelector(".task-help-input-row button").textContent = send;
     taskHelp.querySelector("#task-help-language").textContent = hint;
+    if (helpTopicsToggle) helpTopicsToggle.textContent = language === 'en' ? 'Help topics' : 'Mga paksa ng tulong';
     taskHelp.querySelectorAll("[data-topic]").forEach((button, index) => {
-        button.textContent = topics[index];
+        button.textContent = topics[index] || ({tracking: language === 'en' ? 'Task progress' : 'Progreso ng gawain', reschedule: language === 'en' ? 'Change schedule' : 'Baguhin ang iskedyul', completionFollowUp: language === 'en' ? 'Completion follow-up' : 'Follow-up sa pagkumpleto'})[button.dataset.topic] || button.textContent;
     });
     taskHelpAnswer.hidden = true;
-    taskHelpReport.hidden = true;
+    if (!taskHelpReport.hidden && taskHelpReport.dataset.helpLabel)
+        helpLink(taskHelpReport.dataset.helpPath,taskHelpReport.dataset.helpLabel,language,taskHelpReport.dataset.helpPublic === 'true');
+    else if (previousHelpTopic) showHelpLinkForTopic(previousHelpTopic, language);
 }
+function showHelpLinkForTopic(topic, language) {
+    if (appGuides[topic]) {
+        const path = appGuides[topic][2], label = ({'/Tracking':'Tracking','/IdentityVerification':'Identity Verification','/Login':'Log in','/Settings':'Settings','/Messages':'Messages','/FindPost':'Find & Post','/Security':'Security & devices','/Notifications':'Notifications','/AccountDeletion':'Delete account'})[path.split(/[?#]/)[0]] || 'relevant page';
+        helpLink(path,label,language,['emailCorrection','deviceSecurity','resendCode'].includes(topic));
+    }
+    else if (helpDestinations[topic]) helpLink(...helpDestinations[topic],language,['password','login'].includes(topic));
+}
+const replyLanguageSelect = document.querySelector("#task-help-language-select");
+const preferenceKey = "tts-task-help-language-" + taskHelp.dataset.historyOwner;
+try { replyLanguageSelect.value = localStorage.getItem(preferenceKey) || "auto"; } catch {}
+if (!["auto","en","fil"].includes(replyLanguageSelect.value)) replyLanguageSelect.value = "auto";
+replyLanguageSelect.addEventListener("change", () => { try { localStorage.setItem(preferenceKey,replyLanguageSelect.value); } catch {} });
+const replyLanguage = () => replyLanguageSelect.value === "auto" ? null : replyLanguageSelect.value;
+const needsTranslation = text => /[^\u0000-\u024f\s]/u.test(text) || /\b(?:konn?ichiwa|kunichiwa|hola|bonjour|ciao|hallo|japanese|chinese|korean|arabic|spanish|french|german|cebuano|kapampangan|bisaya|cómo|unsaon|palihog|maayong|makananu|malyari)\b/i.test(text);
 const interfaceLanguage = () => document.documentElement.lang === "fil" ? "fil" : "en";
 setHelpInterfaceLanguage(interfaceLanguage());
 window.addEventListener("site-language-changed", () => setHelpInterfaceLanguage(interfaceLanguage()));
@@ -275,7 +349,7 @@ taskHelp.querySelectorAll("[data-topic]").forEach(button => {
     button.addEventListener("click", () => {
         if (taskHelp.querySelector(".task-help-input-row button").disabled) return;
         addHelpMessage(button.textContent, "visitor", interfaceLanguage());
-        showTaskHelpAnswer(button.dataset.topic, interfaceLanguage());
+        showTaskHelpAnswer(button.dataset.topic, replyLanguage() || interfaceLanguage());
     });
 });
 async function answerMarketplaceQuestion(question, language) {
@@ -287,8 +361,8 @@ async function answerMarketplaceQuestion(question, language) {
         return true;
     }
 
-    const top = /\b(?:top|highest.rated|best.rated|pinakamataas)\b/i.test(question) &&
-        (/provider|freelancer|rating/i.test(question) || previousHelpTopic === "topProviders");
+    const top = /\b(?:top|highest[ -]?rated|best(?:[ -]rated)?|pinakamataas|(?:pinaka\s*)?magaling|mahusay|recommended|recommend|rekomendado|leaderboard|ranking)\b/i.test(question) &&
+        (/provider|freelancer|rating|leaderboard/i.test(question) || previousHelpTopic === "topProviders");
     const available = /\b(?:ilan|how many|count)\b/i.test(question) &&
         /available|libre|bakante/i.test(question) && /freelancer|provider/i.test(question);
     if (!top && !available) return false;
@@ -298,6 +372,7 @@ async function answerMarketplaceQuestion(question, language) {
         taskHelpReport.href = "/Login";
         taskHelpReport.textContent = en ? "Log in" : "Mag-log in";
         taskHelpReport.hidden = false;
+        helpLink('/Login','Log in',language,true);
         return true;
     }
     const topic = top ? "topProviders" : "availableProviders";
@@ -313,7 +388,9 @@ async function answerMarketplaceQuestion(question, language) {
                 (index + 1) + ". " + provider.name + " — " + provider.average.toFixed(1) + "/5 (" + provider.count + " " +
                 (provider.count === 1 ? "review" : "reviews") + ")");
             answer = rows.length ? (en ? "Currently showing " : "May ") + rows.length +
-                (en ? " rated provider(s) in this ranking:" : " rated provider sa listahang ito:") + "\n" + rows.join("\n")
+                (en ? " freelancer(s), ranked by service ratings:" : " freelancer sa ranking batay sa service ratings:") + "\n" + rows.join("\n") +
+                (en ? "\nRatings reflect completed-task feedback; they do not guarantee availability or fit for every service."
+                    : "\nBatay ito sa feedback sa completed tasks; tingnan din ang serbisyo at availability nila.")
                 : (en ? "There are no rated providers yet." : "Wala pang rated service providers.");
         } else {
             answer = en ? "Available freelancers you can browse right now: " + data.count + "."
@@ -323,11 +400,40 @@ async function answerMarketplaceQuestion(question, language) {
         taskHelpReport.href = top ? "/Dashboard" : "/FindPost";
         taskHelpReport.textContent = top ? (en ? "Open Home" : "Buksan ang Home") : "Find a Freelancer";
         taskHelpReport.hidden = false;
+        helpLink(top ? '/Dashboard' : '/FindPost',top ? 'Home' : 'Find a Freelancer',language);
     } catch {
         addHelpMessage(en ? "I couldn’t load the current provider data. Try again or check Home and Find a Freelancer."
             : "Hindi ko ma-load ang kasalukuyang provider data. Subukan ulit o tingnan ang Home at Find a Freelancer.", "assistant", language);
     }
     return true;
+}
+
+// Small talk is local: it must never depend on an external classifier or take actions.
+function answerConversation(question, language) {
+    const q = question.normalize('NFKC').trim().replace(/[.!?]+$/u, '').trim();
+    const en = language === 'en';
+    function reply(englishText, filipinoText, showTopics = false) {
+        addHelpMessage(en ? englishText : filipinoText, 'assistant', language);
+        if (previousHelpTopic) showHelpLinkForTopic(previousHelpTopic, language);
+        if (showTopics) { topicsExpanded = true; updateHelpView(); }
+        return true;
+    }
+    const requested = /^(?:(?:please\s+)?(?:speak|use|reply in|answer in)|(?:mag|magsalita ng|sumagot sa|gamitin ang))?\s*(english|filipino|tagalog|taglish)(?:\s+(?:please|ka|po|na lang|lang))?$/i.exec(q);
+    if (requested) {
+        lastQuestionLanguage = /^english$/i.test(requested[1]) ? 'en' : /^taglish$/i.test(requested[1]) ? 'taglish' : 'fil';
+        addHelpMessage(lastQuestionLanguage === 'en' ? 'Sure! You can ask in English. What would you like help with?' : lastQuestionLanguage === 'taglish' ? 'Sige! Puwede tayong mag-Taglish. Anong kailangan mong tulong?' : 'Sige! Maaari kang magtanong sa Filipino. Ano ang kailangan mong tulong?', 'assistant', lastQuestionLanguage);
+        if (previousHelpTopic) showHelpLinkForTopic(previousHelpTopic,lastQuestionLanguage);
+        return true;
+    }
+    if (/^(?:hi|hello|hey|good (?:morning|afternoon|evening)|kumusta|kamusta|musta|magandang (?:umaga|hapon|gabi))(?:\s+(?:po|there|task help|ka|kayo))*$/i.test(q))
+        return reply('Hi! How can I help you with Tap, Task, Done? Choose a help topic or type your question.', 'Hi! Kumusta? Ano ang maitutulong ko sa Tap, Task, Done? Pumili ng paksa o i-type ang tanong mo.', true);
+    if (/^(?:thanks(?: a lot)?|thank you(?: so much)?|salamat(?: po| nang marami)?|maraming salamat(?: po)?)$/i.test(q))
+        return reply('You’re welcome! Is there another step you need help with?', 'Walang anuman! May iba ka pa bang hakbang na kailangan ng tulong?');
+    if (/^(?:okay|ok|yes|noted|sige|oo|opo|gets|got it)(?:\s+(?:po|thanks|salamat))*$/i.test(q))
+        return reply(previousHelpTopic ? 'You can use the page button below for the next step. Tell me if you need help with a specific part.' : 'What would you like help with? Choose a topic or type your question.', previousHelpTopic ? 'Gamitin ang button sa ibaba para sa susunod na hakbang. Sabihin mo kung aling bahagi ang kailangan mong tulong.' : 'Ano ang kailangan mong tulong? Pumili ng paksa o i-type ang tanong mo.', !previousHelpTopic);
+    if (/^(?:bye|goodbye|paalam|ingat)(?:\s+po)?$/i.test(q))
+        return reply('Take care! You can open Task Help again whenever you need it.', 'Ingat! Buksan lang ulit ang Task Help kapag kailangan mo ng tulong.');
+    return false;
 }
 
 document.querySelector("#task-help-question").addEventListener("submit", async event => {
@@ -336,7 +442,8 @@ document.querySelector("#task-help-question").addEventListener("submit", async e
     const button = event.currentTarget.querySelector("button");
     if (!question || button.disabled) return;
 
-    const language = questionLanguage(question.toLowerCase());
+    const language = replyLanguage() || questionLanguage(question.toLowerCase());
+    const translateQuestion = needsTranslation(question);
     lastQuestionLanguage = language;
     button.disabled = true;
     if (sensitiveHelpInput.test(question)) {
@@ -352,13 +459,14 @@ document.querySelector("#task-help-question").addEventListener("submit", async e
     taskHelpInput.value = "";
     taskHelpInput.focus();
     taskHelpReport.hidden = true;
+    if (!translateQuestion && answerConversation(question, language)) { button.disabled = false; return; }
     try {
-        if (await answerMarketplaceQuestion(question, language)) return;
+        if (!translateQuestion && await answerMarketplaceQuestion(question, language)) return;
     } finally {
         button.disabled = false;
     }
     button.disabled = true;
-    const matchedGuide = guidePatterns.find(([, pattern]) => pattern.test(question));
+    const matchedGuide = !translateQuestion && guidePatterns.find(([, pattern]) => pattern.test(question));
     if (matchedGuide) {
         showTaskHelpAnswer(matchedGuide[0], language);
         button.disabled = false;
@@ -395,25 +503,32 @@ document.querySelector("#task-help-question").addEventListener("submit", async e
     button.style.setProperty("--submit-spinner-color", getComputedStyle(button).color);
     button.dataset.pendingLabel = "true";
     button.setAttribute("aria-busy", "true");
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 25000);
     try {
         const response = await fetch("/api/task-help", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ text: question, page: helpPage, previousTopic: previousHelpTopic })
+            body: JSON.stringify({ text: question, page: helpPage, previousTopic: previousHelpTopic, language: replyLanguageSelect.value, history: savedMessages.slice(-7,-1).filter(m => !sensitiveHelpInput.test(m.message)).map(m => ({text:m.message,speaker:m.speaker})) }), signal: controller.signal
         });
         if (!response.ok) throw new Error("Task Help unavailable");
-        const { topic } = await response.json();
+        const { topic, reply, language: detectedLanguage } = await response.json();
         if (topic === "sensitive") {
             addHelpMessage(language === "en" ? "Remove personal details or codes and try again." : "Alisin ang personal na detalye o code at subukan ulit.", "assistant", language);
             return;
         }
         const recognized = Object.hasOwn(appGuides, topic) || Object.hasOwn(english, topic) || Object.hasOwn(specificAnswers, topic);
-        showTaskHelpAnswer(recognized ? topic : undefined, language, topic === "unclear");
+        if (typeof reply === "string" && reply.length > 0 && reply.length <= 2000) {
+            addHelpMessage(reply, "assistant", /^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8}){0,2}$/.test(detectedLanguage || "") ? detectedLanguage : language);
+            if (recognized) { previousHelpTopic = topic; showHelpLinkForTopic(topic, language); }
+        } else showTaskHelpAnswer(recognized ? topic : undefined, language, topic === "unclear");
     } catch {
         addHelpMessage(language === "en"
-            ? "I couldn’t look up your question right now. Please try again in a moment."
-            : "Hindi ko masagot ang tanong mo sa ngayon. Pakisubukan ulit mamaya.", "assistant", language);
+            ? "The question lookup is unavailable. You can still use Help topics below. For a problem with a task, open Safety & Reports."
+            : "Hindi magamit ang question lookup. Magagamit pa rin ang Help topics sa ibaba. Para sa problema sa task, buksan ang Safety & Reports.", "assistant", language);
+        topicsExpanded = true; updateHelpView(); helpLink(taskHelp.dataset.reportUrl, 'Safety & Reports', language);
     } finally {
+        clearTimeout(timeout);
         delete button.dataset.pendingLabel;
         button.style.removeProperty("--submit-spinner-color");
         button.removeAttribute("aria-busy");

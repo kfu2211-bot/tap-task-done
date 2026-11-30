@@ -16,6 +16,7 @@ public sealed class TaskProgressEvent
 
 public static class TaskProgress
 {
+    public const int EventStatusMaxLength = 64;
     public static readonly string[] States = ["assigned", "on-the-way", "arrived", "in-progress", "awaiting-confirmation", "completed"];
     public static readonly string[] Labels = ["Booking accepted", "On the way", "Arrived", "Work in progress", "Awaiting client confirmation", "Completed"];
     public static string Label(string status) => Array.IndexOf(States, status) is var i && i >= 0 ? Labels[i] : status == "pending-confirmation" ? "Needs confirmation" : status == "disputed" ? "Paused" : status == "cancelled" ? "Cancelled" : status == "expired" ? "Expired" : status == "moderated" ? "Removed by admin" : status == JobCancellation.Escalated ? "Cancellation escalated for admin review" : status == "schedule-updated" ? "Schedule updated before acceptance" : status switch {

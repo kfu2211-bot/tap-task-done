@@ -11,6 +11,17 @@ void Check(bool condition, string label)
     Console.WriteLine("PASS " + label);
 }
 
+var progressStatusProperty = new ApplicationDbContext(new DbContextOptionsBuilder<ApplicationDbContext>()
+    .UseMySql("Server=localhost;Database=status_model_only;User=test;Password=test", new MySqlServerVersion(new Version(8,0,36))).Options)
+    .Model.FindEntityType(typeof(TaskProgressEvent))!.FindProperty(nameof(TaskProgressEvent.Status))!;
+Check(progressStatusProperty.GetMaxLength() == TaskProgress.EventStatusMaxLength, "Progress status model reserves 64 characters");
+var progressStatuses = typeof(TaskProgress).Assembly.GetTypes().Where(t => t.Namespace == "tts.Data")
+    .SelectMany(t => t.GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static))
+    .Where(f => f.IsLiteral && f.FieldType == typeof(string)).Select(f => f.GetRawConstantValue() as string)
+    .Where(s => s is not null && System.Text.RegularExpressions.Regex.IsMatch(s, "^[a-z]+(?:-[a-z]+)+$"));
+Check(progressStatuses.All(s => s!.Length <= TaskProgress.EventStatusMaxLength), "Workflow event constants fit the progress status column");
+Check(new[] { CompletionFollowUp.Requested, CompletionFollowUp.KeptPending, CompletionFollowUp.Response, "completion-client-reminded" }.All(s => s.Length <= progressStatusProperty.GetMaxLength()), "Completion request, response, admin decision and reminder fit the mapped column");
+
 var revisionOffer = new MarketplaceOffer { Id = 42, Status = "pending", Price = 700, Message = "Original offer" };
 var originalRevision = OfferRevision.For(revisionOffer);
 revisionOffer.Price = 701;

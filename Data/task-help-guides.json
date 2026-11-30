@@ -1,0 +1,128 @@
+{
+  "settings": {
+    "text": "After signing in, open the account menu by selecting your name or profile icon in the upper-right corner. Choose Settings."
+  },
+  "report": {
+    "text": "Open Safety & Reports from the sidebar. Choose a reason, identify who you are reporting, describe what happened, and attach evidence if available. Select Submit report. Check Your report history for updates."
+  },
+  "review": {
+    "text": "Open Service Ratings to see ratings received and given for your role. To rate a participant, open the completed task in Tracking. A client rates the freelancer; a freelancer rates the client."
+  },
+  "messages": {
+    "text": "Open Messages and select the person you want to contact. If you share several tasks, use the selector in the chat header."
+  },
+  "password": {
+    "text": "Select Forgot password? on the Log in page and follow the instructions sent to your email."
+  },
+  "tracking": {
+    "text": "Open Tracking and select a task to see its progress and available actions."
+  },
+  "role": {
+    "text": "Open the account menu in the upper-right corner, select Settings, and find Work role. Choose Client, Freelancer, or Client & Freelancer, then select Save changes. If an agreement appears, review it and select Agree and activate."
+  },
+  "notifications": {
+    "text": "Open Notifications using the bell. Select Unread to see notifications you have not read."
+  },
+  "post": {
+    "text": "In Settings, choose Client or Client & Freelancer and wait for Identity Verification approval. Open Post a Task, fill out the form, and select Review task. In My Tasks, check the details and select Confirm and open task to make it visible to freelancers."
+  },
+  "jobs": {
+    "text": "Choose Freelancer or Client & Freelancer in Settings. Once your identity verification is approved, open the Find Jobs tab in Find & Post to browse open tasks."
+  },
+  "verify": {
+    "text": "Open Identity Verification, choose your ID type, enter its printed number and upload the ID. Complete the guided selfie, review and submit. If automatic reading is uncertain, choose manual admin review when offered. Your request stays pending until approval. Email verification uses a separate code."
+  },
+  "areas": {
+    "text": "The service covers Solana Casa Real, Cabalantian, Parulog, Cabetican, and Magliman in Bacolor, Pampanga."
+  },
+  "communityReview": {
+    "text": "In Tracking, open a completed task and select Write a community review. Choose a rating, add feedback, and select Publish community review to show it on the landing page."
+  },
+  "payment": {
+    "text": "Tap, Task, Done does not process payments. The client and freelancer can discuss and agree on how and when to pay through Messages or over a phone call."
+  },
+  "reportStatus": {
+    "text": "Open Safety & Reports → Your report history to check the status and admin updates."
+  },
+  "pendingPost": {
+    "text": "Wait for Identity Verification approval before posting. Check your status on the Identity Verification page."
+  },
+  "photo": {
+    "text": "Open your account menu in the upper-right corner, then go to Settings → Profile photo to upload a new picture."
+  },
+  "edit": {
+    "text": "Open the task in My Tasks. Use Edit task while it is awaiting confirmation, then save your changes."
+  },
+  "cancel": {
+    "text": "Before travel, the client can cancel from My Tasks with a reason. After travel or work starts, send a cancellation request in Tracking for the other participant to review. After 24 hours without a decision, request admin review. A request does not immediately cancel the job."
+  },
+  "booking": {
+    "text": "In Find & Post, open a freelancer’s profile to send a private booking request. Freelancers can review incoming requests under My Jobs → Booking requests."
+  },
+  "offers": {
+    "text": "Open your task in My Tasks to review offers and choose a freelancer."
+  },
+  "location": {
+    "text": "Select a pin in the Bacolor service area. Check the suggested address or enter a landmark, then select Confirm this pin."
+  },
+  "login": {
+    "text": "Check your email and password. If you need to reset your password, select Forgot password? on the Log in page."
+  },
+  "resendCode": {
+    "text": "For sign-in codes, the resend wait starts at 10 seconds, then 15, 20, 25 seconds, increasing by 5 seconds for each send within the recent send window. Use the latest code; it expires after 10 minutes. Never send your code to Task Help."
+  },
+  "reschedule": {
+    "text": "Before an offer or booking is accepted, the client can adjust its schedule in My Tasks. After acceptance, open Tracking and request a schedule change. The current schedule remains in effect until both participants approve the new details. Task Help does not change the schedule for you."
+  },
+  "completionFollowUp": {
+    "text": "After Mark work finished, the client reviews and confirms completion in Tracking. If confirmation is still pending after 24 hours, the assigned freelancer can request admin review. Both participants can add responses. The job does not complete automatically. Short Jobs can accept other non-conflicting work while awaiting completion; Long and Multi-Day jobs stay locked until confirmation or a reviewed resolution."
+  },
+  "identityReading": {
+    "text": "Choose the correct ID type and printed number. Crop or rotate the photo if needed, keeping all ID edges visible. If automatic reading is uncertain or differs from your entry, check the details and choose Retry ID check or Continue to camera for manual review. Complete the selfie and submit; your identity stays pending until an admin approves it. A corrupt or unsupported file must be replaced first."
+  },
+  "emailCorrection": {
+    "text": "On Verify your email, expand Change email. Enter the corrected address and your registration password. Select Send code to corrected email and verify the latest six-digit code."
+  },
+  "deviceSecurity": {
+    "text": "If sign-in asks for a device code, check your email and enter the latest code. To manage sessions after signing in, open Settings → Security & devices. When sign-in is rate limited, wait up to five minutes before trying again."
+  },
+  "workPreferences": {
+    "text": "Open Settings → Work role. For Freelancer or Client & Freelancer, select your services and areas, enter rates if needed, and set availability. Select Save changes and accept any required agreements."
+  },
+  "identityStatus": {
+    "text": "Open Identity Verification to check your status. If it says Pending, wait for review. If resubmission is requested, read the admin note and submit the requested ID and a new selfie."
+  },
+  "serviceInquiry": {
+    "text": "Open the freelancer’s profile in Find a Freelancer, expand Ask about a service, and send your question. Your private chat opens in Messages. Use Request booking there when you’re ready."
+  },
+  "bookingDecision": {
+    "text": "In My Jobs → Booking requests, open the request. Discuss any missing details, then accept or decline it. If accepted, open Tracking and agree on the task terms."
+  },
+  "archivedChat": {
+    "text": "In Messages, open Archived to read conversations from completed or cancelled tasks. Archived task chats are read-only."
+  },
+  "phoneSharing": {
+    "text": "Open the task conversation in Messages. When available, select Share my number to show it to the other participant. Use Stop sharing to remove their access."
+  },
+  "pinIssue": {
+    "text": "Select the service area and move the pin to the exact work location. Confirm this pin becomes available when the map lookup matches the selected area. If lookup is inconclusive, try another point at the same work location. Changing the address text does not verify the pin."
+  },
+  "arrivalInstructions": {
+    "text": "Add optional Arrival instructions under Work address when posting or requesting a booking. The client and assigned freelancer can read the note under Task location in Tracking."
+  },
+  "taskTerms": {
+    "text": "Review price, scope, schedule and destination in Tracking. An unchanged Short Job can use its accepted terms without another confirmation step. Changed terms need both participants to approve the same version. Long and Multi-Day jobs retain the explicit agreement step."
+  },
+  "arrival": {
+    "text": "Keep Tracking open during travel and enable location sharing. I’ve arrived appears when a GPS fix is within 100 m, at most 45 seconds old, and accurate to 50 m or better. If GPS is weak, select Retry location or Ask client to confirm arrival."
+  },
+  "completion": {
+    "text": "The freelancer selects Mark work finished. A completion note or video is optional. The client reviews the work in Tracking and selects Confirm completion. After confirmation, eligible reviews become available."
+  },
+  "warning": {
+    "text": "Check the official notice in Notifications or email. A second offense has a recovery target of 3 completed tasks; third and fourth offenses require 6 and 10 after suspension. Only distinct tasks confirmed Completed by the client during your recovery period count. Task Help cannot view or remove your case."
+  },
+  "accountDeletion": {
+    "text": "In Settings → Delete account, request a code and confirm it by email. Final deletion requires a 72-hour wait, admin approval and no unresolved commitments. You can cancel the request before final deletion."
+  }
+}

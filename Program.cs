@@ -14,7 +14,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Configuration.AddJsonFile("appsettings.Gmail.json", optional: true, reloadOnChange: true);
 if (!builder.Environment.IsDevelopment()) builder.Configuration.AddJsonFile("/etc/secrets/appsettings.Gmail.json", optional: true, reloadOnChange: false);
 builder.Configuration.AddEnvironmentVariables();
-builder.Services.AddHttpClient("TaskHelp", client => client.Timeout = TimeSpan.FromSeconds(10));
+builder.Services.AddHttpClient("TaskHelp", client => client.Timeout = TimeSpan.FromSeconds(20));
 builder.Services.AddHttpClient<PlaceSearch>(client => client.Timeout = TimeSpan.FromSeconds(10));
 if (builder.Environment.IsDevelopment())
 {
