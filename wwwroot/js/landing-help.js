@@ -335,12 +335,6 @@ function showHelpLinkForTopic(topic, language) {
     }
     else if (helpDestinations[topic]) helpLink(...helpDestinations[topic],language,['password','login'].includes(topic));
 }
-const replyLanguageSelect = document.querySelector("#task-help-language-select");
-const preferenceKey = "tts-task-help-language-" + taskHelp.dataset.historyOwner;
-try { replyLanguageSelect.value = localStorage.getItem(preferenceKey) || "auto"; } catch {}
-if (!["auto","en","fil"].includes(replyLanguageSelect.value)) replyLanguageSelect.value = "auto";
-replyLanguageSelect.addEventListener("change", () => { try { localStorage.setItem(preferenceKey,replyLanguageSelect.value); } catch {} });
-const replyLanguage = () => replyLanguageSelect.value === "auto" ? null : replyLanguageSelect.value;
 const needsTranslation = text => /[^\u0000-\u024f\s]/u.test(text) || /\b(?:konn?ichiwa|kunichiwa|hola|bonjour|ciao|hallo|japanese|chinese|korean|arabic|spanish|french|german|cebuano|kapampangan|bisaya|cómo|unsaon|palihog|maayong|makananu|malyari)\b/i.test(text);
 const interfaceLanguage = () => document.documentElement.lang === "fil" ? "fil" : "en";
 setHelpInterfaceLanguage(interfaceLanguage());
@@ -349,7 +343,7 @@ taskHelp.querySelectorAll("[data-topic]").forEach(button => {
     button.addEventListener("click", () => {
         if (taskHelp.querySelector(".task-help-input-row button").disabled) return;
         addHelpMessage(button.textContent, "visitor", interfaceLanguage());
-        showTaskHelpAnswer(button.dataset.topic, replyLanguage() || interfaceLanguage());
+        showTaskHelpAnswer(button.dataset.topic, interfaceLanguage());
     });
 });
 async function answerMarketplaceQuestion(question, language) {
@@ -442,7 +436,7 @@ document.querySelector("#task-help-question").addEventListener("submit", async e
     const button = event.currentTarget.querySelector("button");
     if (!question || button.disabled) return;
 
-    const language = replyLanguage() || questionLanguage(question.toLowerCase());
+    const language = questionLanguage(question.toLowerCase());
     const translateQuestion = needsTranslation(question);
     lastQuestionLanguage = language;
     button.disabled = true;
@@ -509,7 +503,7 @@ document.querySelector("#task-help-question").addEventListener("submit", async e
         const response = await fetch("/api/task-help", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ text: question, page: helpPage, previousTopic: previousHelpTopic, language: replyLanguageSelect.value, history: savedMessages.slice(-7,-1).filter(m => !sensitiveHelpInput.test(m.message)).map(m => ({text:m.message,speaker:m.speaker})) }), signal: controller.signal
+            body: JSON.stringify({ text: question, page: helpPage, previousTopic: previousHelpTopic, language: "auto", history: savedMessages.slice(-7,-1).filter(m => !sensitiveHelpInput.test(m.message)).map(m => ({text:m.message,speaker:m.speaker})) }), signal: controller.signal
         });
         if (!response.ok) throw new Error("Task Help unavailable");
         const { topic, reply, language: detectedLanguage } = await response.json();

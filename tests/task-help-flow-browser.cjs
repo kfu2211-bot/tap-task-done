@@ -28,7 +28,7 @@ const {chromium}=require('C:/Users/Mr_Jh/.cache/codex-runtimes/codex-primary-run
   await ask('你好');assert.match(await page.locator('.assistant').last().innerText(),/こんにちは/);assert.equal(apiCalls,1);
   await ask('kunichiwa');assert.match(await page.locator('.assistant').last().innerText(),/こんにちは/);assert.equal(apiCalls,2);
   assert.equal(await page.locator('.assistant').last().getAttribute('lang'),'ja');
-  await page.selectOption('#task-help-language-select','en');await ask('hello');assert.match(await page.locator('.assistant').last().innerText(),/Hi!/);await page.selectOption('#task-help-language-select','auto');
+  assert.equal(await page.locator('#task-help-language-select').count(),0);
   await ask('English please');assert.match(await page.locator('.assistant').last().innerText(),/ask in English/);
   await ask('hello paano magpost ng task');assert.equal(await page.locator('#task-help-report').getAttribute('href'),'/FindPost?mode=post');assert.equal(apiCalls,2);
   await ask('English');
