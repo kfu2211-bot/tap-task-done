@@ -618,9 +618,21 @@ document.addEventListener("DOMContentLoaded", function () {
     ];
     function updateBirthDateError() {
         const missing = [];
+        let error = '';
+        if (selectedMonth && selectedDay && selectedYear) {
+            const year = Number(selectedYear), month = Number(selectedMonth), day = Number(selectedDay);
+            const date = new Date(Date.UTC(year, month - 1, day));
+            const parts = Object.fromEntries(new Intl.DateTimeFormat('en', { timeZone: 'Asia/Manila', year: 'numeric', month: 'numeric', day: 'numeric' }).formatToParts(new Date()).filter(p => p.type !== 'literal').map(p => [p.type, Number(p.value)]));
+            const cutoffYear = parts.year - 16;
+            const cutoffDay = Math.min(parts.day, new Date(Date.UTC(cutoffYear, parts.month, 0)).getUTCDate());
+            if (year < 1900 || date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day)
+                error = 'Please select a valid date of birth.';
+            else if (date > new Date(Date.UTC(cutoffYear, parts.month - 1, cutoffDay)))
+                error = 'You must be at least 16 years old to create an account.';
+        }
         for (const [dropdown, value] of birthDateFields) {
             const button = dropdown.querySelector(".dropdown-button");
-            if (!value()) {
+            if (!value() || error) {
                 missing.push(button);
                 button.setAttribute("aria-invalid", "true");
                 button.setAttribute("aria-describedby", birthDateError.id);
@@ -629,7 +641,8 @@ document.addEventListener("DOMContentLoaded", function () {
                 button.removeAttribute("aria-describedby");
             }
         }
-        birthDateError.textContent = missing.length ? "Select your birth month, day, and year." : "";
+        const text = error || (missing.length ? "Select your birth month, day, and year." : "");
+        birthDateError.textContent = window.ttsTranslate?.(text) || text;
         return missing[0];
     }
     if (birthDateError) {
@@ -641,8 +654,12 @@ document.addEventListener("DOMContentLoaded", function () {
             firstMissing.focus();
         });
         form?.addEventListener("click", function (event) {
-            if (birthDateError.textContent && event.target.closest(".date-row .dropdown-option"))
+            if ((birthDateError.textContent || selectedMonth && selectedDay && selectedYear) && event.target.closest(".date-row .dropdown-option"))
                 updateBirthDateError();
+        });
+        if (birthDateError.textContent || selectedMonth && selectedDay && selectedYear) updateBirthDateError();
+        window.addEventListener('site-language-changed', () => {
+            if (birthDateError.textContent) updateBirthDateError();
         });
     }
 

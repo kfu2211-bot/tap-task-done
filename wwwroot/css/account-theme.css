@@ -788,12 +788,9 @@ html[data-theme="dark"] body :is(.report-history-status, .account-workspace #sel
 html[data-theme="dark"] body .account-workspace :is(.photo-file-note, .remove-photo-button) {
     color: var(--muted) !important;
 }
-/* Theme the rendered basemap while keeping interactive controls and pins distinct. */
+/* The basemap uses its native dark style. Do not invert the WebGL canvas. */
 html[data-theme="dark"] :is(.location-picker-map, .job-location-map) {
     background: #18231d;
-}
-html[data-theme="dark"] :is(.location-picker-map, .job-location-map) .maplibregl-canvas {
-    filter: invert(.92) hue-rotate(180deg) saturate(.72);
 }
 html[data-theme="dark"] :is(.location-picker-map, .job-location-map) .maplibregl-ctrl-group {
     background: #26352d;
@@ -829,9 +826,6 @@ html[data-theme="dark"] body .verification-page .status-card.status-approved .st
     color: #d7f8df !important;
 }
 
-html[data-theme="dark"] body :is(.location-picker-map, .job-location-map) .maplibregl-canvas {
-    filter: invert(.92) hue-rotate(180deg) saturate(.72) brightness(1.22);
-}
 html[data-theme="dark"] body .maplibregl-map .maplibregl-ctrl-attrib {
     background: var(--surface) !important;
     color: var(--text) !important;

@@ -27,7 +27,6 @@ public sealed class VerifyLoginModel(ApplicationDbContext db, IConfiguration con
             var now = DateTime.UtcNow;
             var recent = await db.Set<LoginChallenge>().Where(x => x.UserId == challenge.UserId && x.CreatedUtc > now.AddMinutes(-15)).OrderBy(x => x.CreatedUtc).Select(x => x.CreatedUtc).ToListAsync(ct);
             ResendSeconds = recent.Count == 0 ? 0 : LoginSecurity.ResendCooldown(recent[^1], now, recent.Count);
-            if (recent.Count >= 5) ResendSeconds = Math.Max(ResendSeconds, (int)Math.Ceiling((recent[0].AddMinutes(15) - now).TotalSeconds));
         }
     }
     public async Task<IActionResult> OnPostResendAsync(CancellationToken ct)
@@ -69,6 +68,7 @@ public sealed class VerifyLoginModel(ApplicationDbContext db, IConfiguration con
         Response.Headers.CacheControl = "no-store";
         var token = Request.Cookies[LoginSecurity.ChallengeCookie];
         if (!LoginSecurity.Enabled(config) || !LoginSecurity.ValidToken(token)) return RedirectToPage("/Login");
+        await LoadCooldownAsync(ct);
         Code = (Code ?? "").Trim();
         if (Code.Length != 6 || !Code.All(char.IsAsciiDigit)) { ErrorMessage = "Enter the six-digit code from your email."; return Page(); }
         try
@@ -80,7 +80,6 @@ public sealed class VerifyLoginModel(ApplicationDbContext db, IConfiguration con
                 ErrorMessage = "This sign-in request has expired or was replaced. Return to login to get a new code.";
                 return Page();
             }
-            await LoadCooldownAsync(ct);
             if (challenge.Attempts >= 5)
             {
                 ErrorMessage = "Too many incorrect attempts for this code. Request a new code when the resend timer ends.";

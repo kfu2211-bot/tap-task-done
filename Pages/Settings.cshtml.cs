@@ -92,8 +92,8 @@ public class SettingsModel(ApplicationDbContext db, ILogger<SettingsModel> logge
     {
         if (UserId <= 0) return Challenge();
         phoneNumber = (phoneNumber ?? "").Trim();
-        if (phoneNumber.Length > 25 || (phoneNumber.Length > 0 && !System.Text.RegularExpressions.Regex.IsMatch(phoneNumber, @"^\+?[0-9 ()-]{7,24}$")))
-        { Message = "Enter a valid phone number, or leave it blank to remove it."; return RedirectToPage("/Settings", null, new { view = "profile", editPhone = true }, "contact-details"); }
+        if (!UserContact.ValidPhone(phoneNumber))
+        { Message = "Enter a valid phone number. This field is required."; return RedirectToPage("/Settings", null, new { view = "profile", editPhone = true }, "contact-details"); }
         try {
             var contact = await db.Set<UserContact>().SingleOrDefaultAsync(x => x.UserId == UserId, ct);
             if (contact is null) { contact = new UserContact { UserId = UserId }; db.Set<UserContact>().Add(contact); }

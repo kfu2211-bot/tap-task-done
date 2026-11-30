@@ -100,7 +100,7 @@
                     <details class="profile-name-editor" id="contact-details" open="@(Request.Query["editPhone"] == "true")">
                         <summary>Edit phone number</summary>
                         @if (Model.ContactUnavailable) { <p data-i18n>Contact settings are temporarily unavailable.</p> }
-                        else { <form method="post" asp-page-handler="Contact" class="profile-contact-form"><label>Phone number (optional)<input name="phoneNumber" type="tel" maxlength="25" autocomplete="tel" value="@Model.PhoneNumber" /></label><p data-i18n>Choose when to share your number from the task conversation in Messages.</p><button class="settings-security-link" type="submit">Save contact details</button></form> }
+                        else { <form method="post" asp-page-handler="Contact" class="profile-contact-form"><label><span data-i18n>Phone number</span> <span data-i18n>(required)</span><input name="phoneNumber" type="tel" minlength="7" maxlength="25" autocomplete="tel" value="@Model.PhoneNumber" required aria-describedby="phoneNumberHelp" /></label><p id="phoneNumberHelp" data-i18n>A phone number is required. Choose when to share it from the task conversation in Messages.</p><button class="settings-security-link" type="submit">Save contact details</button></form> }
                     </details>
                 </section>
                 @if (Model.WorkRole is "freelancer" or "both")

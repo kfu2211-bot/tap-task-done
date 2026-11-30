@@ -1,7 +1,7 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 function fixture(result){
  const nodes=new Map();let camera=0;
- function node(id){if(!nodes.has(id))nodes.set(id,{id,value:'',hidden:false,disabled:false,checked:false,textContent:'',dataset:{},files:[],listeners:{},addEventListener(name,fn){(this.listeners[name]??=[]).push(fn);},reportValidity(){return true;},getTracks(){return[];}});return nodes.get(id);}
+ function node(id){if(!nodes.has(id))nodes.set(id,{id,value:'',hidden:false,disabled:false,checked:false,textContent:'',dataset:{},files:[],listeners:{},setAttribute(){},removeAttribute(){},classList:{add(){},remove(){}},addEventListener(name,fn){(this.listeners[name]??=[]).push(fn);},reportValidity(){return true;},getTracks(){return[];}});return nodes.get(id);}
  const file={name:'test-id.jpg',size:100,type:'image/jpeg'};node('governmentId').files=[file];
  node('documentType').value="Driver's License";node('documentType').selectedOptions=[{dataset:{numberLabel:'License No.',numberHelp:'Use License No.'}}];
  node('idNumber').value='A01-23-456789';node('captureSteps').value='["front","left","right","tilt","front"]';

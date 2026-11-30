@@ -24,7 +24,13 @@
         <form method="post" asp-page-handler="Withdraw" data-withdraw-job="@task.Title"><input type="hidden" name="id" value="@task.Id" /><label><span data-i18n>Reason for withdrawing</span><textarea name="reason" maxlength="500" rows="3" required></textarea></label><button type="submit" class="work-button work-button-secondary" data-i18n>Review withdrawal</button></form>
     </details>
 }
-@if (Model.Offer.Status == "accepted" && JobCancellation.CanRequest(task.Status)) { <a class="work-text-action" href="/Tracking?taskId=@task.Id" data-i18n>Request cancellation in Tracking</a> }
+@if (Model.Offer.Status == "accepted" && JobCancellation.CanRequest(task.Status)) {
+    <section class="job-cancellation-entry" aria-label="Cancellation options">
+        <span class="job-cancellation-entry-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M9 4H5v16h4m5-12 4 4-4 4m-5-4h10" /></svg></span>
+        <div class="job-cancellation-entry-copy"><strong data-i18n>Need to cancel this job?</strong><p class="work-help" data-i18n>@(task.Status == "awaiting-confirmation" ? "Discuss finished work and payment before requesting cancellation." : "Send a request for the client to review. This does not cancel the job immediately.")</p></div>
+        <a class="work-button work-button-secondary job-cancellation-button" href="/Tracking?taskId=@task.Id#job-cancellation-@task.Id" data-cancellation-request><span data-i18n>Request cancellation</span><span aria-hidden="true">→</span></a>
+    </section>
+}
 </div>
 
 @if (Model.Offer.Status == "pending" && task.Status == "open" && (task.PostExpiresUtc == null || task.PostExpiresUtc > DateTime.UtcNow)) {

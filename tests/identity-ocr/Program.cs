@@ -35,7 +35,7 @@ Check(IdentityIdOcr.Matches("Driver's License","A0123456789", ["DRIVER'S LICENSE
 var protection = new EphemeralDataProtectionProvider();
 var ocr = new IdentityIdOcr(protection, NullLogger<IdentityIdOcr>.Instance);
 var bytes = new byte[]{1,2,3};
-string Token(DateTime expiry) => protection.CreateProtector("tts.identity.ocr.v2").Protect(JsonSerializer.Serialize(new {UserId=42,Type="Driver's License",Number="A0123456789",Hash=Convert.ToHexString(SHA256.HashData(bytes)),Expires=expiry}));
+string Token(DateTime expiry) => protection.CreateProtector("tts.identity.ocr.v3").Protect(JsonSerializer.Serialize(new {UserId=42,Type="Driver's License",Number="A0123456789",Hash=Convert.ToHexString(SHA256.HashData(bytes)),Expires=expiry}));
 var token=Token(DateTime.UtcNow.AddMinutes(1));
 Check(ocr.ValidReceipt(token,42,"Driver's License","A01-23-456789",bytes), "signed receipt accepts unchanged upload");
 Check(!ocr.ValidReceipt(token,42,"Driver's License","A0123456789",[1,2,4]), "swapping uploaded ID invalidates receipt");
@@ -61,17 +61,23 @@ var matched=await simulated.CheckAsync(42,"Driver's License","A0123456789",bytes
 Check(matched.Success && !matched.CanManualReview && ocr.ValidReceipt(matched.Token,42,"Driver's License","A0123456789",bytes), "successful pipeline issues only a matched receipt");
 Check(commands[0].Args.Contains("1400x1400>") && commands[0].Args.Contains("-auto-orient") && commands[0].Args.Contains("-limit") && commands[1].Tool=="tesseract", "bounded preprocessing runs before text reading");
 var mismatch=await simulated.CheckAsync(42,"Driver's License","99999999999",bytes,"image/jpeg",default);
-Check(!mismatch.Success && !mismatch.CanManualReview && mismatch.Token is null,"explicit mismatch never offers fallback or a receipt");
+Check(!mismatch.Success && mismatch.CanManualReview && !ocr.ValidReceipt(mismatch.Token,42,"Driver's License","99999999999",bytes),"mismatch only offers manual review and never claims an automatic match");
 var unreadable=new IdentityIdOcr(protection,NullLogger<IdentityIdOcr>.Instance,(_,_,_)=>Task.FromResult(""));
 var manual=await unreadable.CheckAsync(42,"Driver's License","A0123456789",bytes,"image/jpeg",default);
-Check(!manual.Success && !manual.CanManualReview && manual.Token is null, "unreadable or random image cannot obtain a manual-review receipt");
+Check(!manual.Success && manual.CanManualReview && ocr.ReceiptMode(manual.Token,42,"Driver's License","A0123456789",bytes)=="manual", "unreadable result offers a signed manual-review receipt");
+Check(!ocr.ValidReceipt(manual.Token,42,"Driver's License","A0123456789",bytes), "manual review is never an automatic identity match");
+Check(ocr.ReceiptMode(manual.Token,43,"Driver's License","A0123456789",bytes) is null && ocr.ReceiptMode(manual.Token,42,"Driver's License","A0123456789",[1,2,4]) is null, "manual receipt cannot be reused for another account or upload");
+Check(ocr.ReceiptMode(manual.Token,42,"Driver's License","B0123456789",bytes) is null && ocr.ReceiptMode(manual.Token,42,"UMID","A0123456789",bytes) is null, "manual receipt binds the declared number and document type");
 var legacy = protection.CreateProtector("tts.identity.ocr.v1").Protect(JsonSerializer.Serialize(new { UserId=42,Type="Driver's License",Number="A0123456789",Hash=Convert.ToHexString(SHA256.HashData(bytes)),Expires=DateTime.UtcNow.AddMinutes(1),Mode="manual" }));
 Check(ocr.ReceiptMode(legacy,42,"Driver's License","A0123456789",bytes) is null,"previous manual-review bypass receipt is invalidated");
 var forgedMode = protection.CreateProtector("tts.identity.ocr.v2").Protect(JsonSerializer.Serialize(new { UserId=42,Type="Driver's License",Number="A0123456789",Hash=Convert.ToHexString(SHA256.HashData(bytes)),Expires=DateTime.UtcNow.AddMinutes(1),Mode="manual" }));
-Check(ocr.ReceiptMode(forgedMode,42,"Driver's License","A0123456789",bytes) is null,"manual mode cannot authorize final submission");
+Check(ocr.ReceiptMode(forgedMode,42,"Driver's License","A0123456789",bytes) is null,"old v2 receipts cannot authorize the new manual-review flow");
 var timeout=new IdentityIdOcr(protection,NullLogger<IdentityIdOcr>.Instance,(_,_,_)=>throw new OperationCanceledException());
 var timed=await timeout.CheckAsync(42,"Driver's License","A0123456789",bytes,"image/jpeg",default);
 Check(!timed.CanManualReview && !timed.Success && timed.Token is null,"OCR timeout cannot authorize an unchecked submission");
+var readingTimeout=new IdentityIdOcr(protection,NullLogger<IdentityIdOcr>.Instance,(tool,_,_)=>tool=="tesseract"?throw new OperationCanceledException():Task.FromResult(""));
+var readingTimed=await readingTimeout.CheckAsync(42,"Driver's License","A0123456789",bytes,"image/jpeg",default);
+Check(readingTimed.CanManualReview && !readingTimed.Success,"timeout after document preparation offers manual review, without automatic verification");
 var sparsePasses=0;
 var retry=new IdentityIdOcr(protection,NullLogger<IdentityIdOcr>.Instance,(tool,arguments,ct)=>{
  if(tool!="tesseract")return Task.FromResult("");

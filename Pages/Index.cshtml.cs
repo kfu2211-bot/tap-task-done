@@ -23,6 +23,7 @@ namespace tts.Pages
         [BindProperty] public int? BirthYear { get; set; }
 
         public string? ErrorMessage { get; set; }
+        public string? BirthDateError { get; private set; }
         public bool ShowExistingAccountLink { get; private set; }
 
         [TempData]
@@ -55,14 +56,14 @@ namespace tts.Pages
                 BirthYear < 1900 || BirthYear > 9999 || BirthMonth < 1 || BirthMonth > 12 ||
                 BirthDay < 1 || BirthDay > DateTime.DaysInMonth(BirthYear.Value, BirthMonth.Value))
             {
-                ErrorMessage = "Please select a valid date of birth.";
+                ErrorMessage = BirthDateError = "Please select a valid date of birth.";
                 return Page();
             }
             var birthDate = new DateTime(BirthYear.Value, BirthMonth.Value, BirthDay.Value);
             var today = DateTime.UtcNow.AddHours(8).Date; // Philippine calendar date
             if (birthDate > today.AddYears(-16))
             {
-                ErrorMessage = "You must be at least 16 years old to create an account.";
+                ErrorMessage = BirthDateError = "You must be at least 16 years old to create an account.";
                 return Page();
             }
             

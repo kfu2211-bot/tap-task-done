@@ -66,12 +66,14 @@ public class IdentityVerificationModel(ApplicationDbContext db, IDataProtectionP
             if (selfieFile.Type is not ("image/jpeg" or "image/png")) throw new ArgumentException();
             var idFile = await ReadFile(governmentId, ct); (byte[] Bytes, string Type)? cert = certification is null || certification.Length == 0 ? null : await ReadFile(certification, ct); (byte[] Bytes, string Type)? other = supportingDocument is null || supportingDocument.Length == 0 ? null : await ReadFile(supportingDocument, ct);
             var checkMode = idOcr.ReceiptMode(idCheckToken, UserId, documentType!, idNumber, idFile.Bytes);
-            if (checkMode != "matched")
+            if (checkMode is null)
             {
                 var check = await idOcr.CheckAsync(UserId, documentType!, idNumber, idFile.Bytes, idFile.Type, ct);
                 if (!check.Success) { Notice = check.Message; return RedirectToPage(); }
                 checkMode = "matched";
             }
+            if (checkMode == "manual" && !manualIdReview)
+            { Notice = "Choose manual admin review before continuing with an ID that could not be automatically matched."; return RedirectToPage(); }
             // TiDB does not support SERIALIZABLE. Lock the stable owner row to
             // serialize this user's submissions, including their first request.
             await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.RepeatableRead, ct);

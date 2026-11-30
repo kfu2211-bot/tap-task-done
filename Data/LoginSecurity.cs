@@ -98,7 +98,8 @@ public static class LoginSecurity
             var cutoff = now.AddMinutes(-15);
             var latest = await db.Set<LoginChallenge>().Where(x => x.UserId == user.Id).MaxAsync(x => (DateTime?)x.CreatedUtc, ct);
             var recent = await db.Set<LoginChallenge>().Where(x => x.UserId == user.Id && x.CreatedUtc > cutoff).OrderBy(x => x.CreatedUtc).Select(x => x.CreatedUtc).ToListAsync(ct);
-            if (recent.Count >= 5) throw new LoginCodeWaitException((int)Math.Ceiling((recent[0].AddMinutes(15) - now).TotalSeconds), true);
+            // The progressive cooldown is the send throttle, including fresh login
+            // attempts. Do not replace it with a fifteen-minute wait after five sends.
             if (latest.HasValue && ResendCooldown(latest.Value, now, recent.Count) > 0) throw new LoginCodeWaitException(ResendCooldown(latest.Value, now, recent.Count));
             await db.Set<LoginChallenge>().Where(x => x.UserId == user.Id && !x.Consumed).ExecuteUpdateAsync(s => s.SetProperty(x => x.Consumed, true), ct);
             db.Set<LoginChallenge>().Add(new() { Id = Hash(token), CodeHash = CodeHash(token, code), UserId = user.Id, PasswordVersion = AccountStore.SessionFingerprint(user.PasswordHash), CreatedUtc = now, ExpiresUtc = now.AddMinutes(10) });

@@ -297,8 +297,13 @@ Check(ScheduleReminderEmailWorker.RetryAt(1, startUtc) == startUtc.AddMinutes(2)
 Check(new LoginCodeWaitException(45).RetrySeconds == 45 && !new LoginCodeWaitException(45).RequestLimit, "OTP cooldown carries exact wait independently of email failure");
 Check(new LoginCodeWaitException(900, true).RequestLimit, "OTP request limit is classified separately from cooldown");
 Check(OtpResendPolicy.DelaySeconds(1) == 10 && OtpResendPolicy.DelaySeconds(2) == 15 && OtpResendPolicy.DelaySeconds(3) == 20 && OtpResendPolicy.DelaySeconds(4) == 25, "OTP resend wait increases 10, 15, 20, 25 seconds");
+Check(UserContact.ValidPhone("09123456789") && UserContact.ValidPhone("+63 912 345 6789"), "Required phone accepts local and international contact formats");
+Check(!UserContact.ValidPhone(null) && !UserContact.ValidPhone("") && !UserContact.ValidPhone("       ") && !UserContact.ValidPhone("(12) --"), "Required phone rejects missing values and formatting without enough digits");
+Check(!UserContact.ValidPhone("call me") && !UserContact.ValidPhone("1234567890123456"), "Required phone rejects text and overlong numbers");
 Check(LoginSecurity.ResendCooldown(startUtc, startUtc.AddSeconds(9), 1) == 1 && LoginSecurity.ResendCooldown(startUtc, startUtc.AddSeconds(10), 1) == 0, "First resend opens exactly at ten seconds");
 Check(LoginSecurity.ResendCooldown(startUtc, startUtc.AddSeconds(10), 2) == 5, "Second resend still waits until fifteen seconds");
+Check(LoginSecurity.ResendCooldown(startUtc, startUtc, 5) == 30 && LoginSecurity.ResendCooldown(startUtc, startUtc.AddSeconds(30), 5) == 0, "Fifth sign-in send uses thirty-second cooldown, not a fifteen-minute wait");
+Check(LoginSecurity.ResendCooldown(startUtc, startUtc.AddSeconds(34), 6) == 1 && LoginSecurity.ResendCooldown(startUtc, startUtc.AddSeconds(35), 6) == 0, "Later sign-in resends continue increasing by five seconds");
 Check(RegistrationVerification.Cooldown(new RegistrationEmailCode { LastSentUtc = startUtc, SendCount = 3 }, startUtc.AddSeconds(10)) == 10, "Registration uses the same progressive resend policy");
 Check(RegistrationVerification.SendWaitSeconds(new RegistrationEmailCode { LastSentUtc = startUtc, SendCount = 5, SendWindowUtc = startUtc }, startUtc.AddSeconds(30)) == 870, "Five-send safety limit remains independent of shorter cooldowns");
 Check(PasswordResetSendState.WaitSeconds(new PasswordResetSendState { LastSentUtc = startUtc, WindowUtc = startUtc, SendCount = 2 }, startUtc.AddSeconds(10)) == 5, "Password reset uses a persisted progressive wait");

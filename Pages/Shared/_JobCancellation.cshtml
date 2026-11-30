@@ -18,7 +18,7 @@
         </div>
     } else {
         var direct = Model.IsClient && Model.Task.Status == "assigned";
-        <details class="work-editor work-cancellation-editor"><summary data-i18n>@(direct ? "Cancel before travel starts" : "Request cancellation")</summary>
+        <details class="work-editor work-cancellation-editor" data-cancellation-editor><summary data-i18n>@(direct ? "Cancel before travel starts" : "Request cancellation")</summary>
             <p class="work-help" data-i18n>@(direct ? "Before travel starts, you can cancel with a reason. Both participants keep the history." : "Once travel or work starts, the other participant reviews your cancellation request.")</p>
             <form method="post" asp-page="@(direct ? "/MarketTasks" : "/Tracking")" asp-page-handler="@(direct ? "Cancel" : "Cancellation")"><input name="id" value="@Model.Task.Id" type="hidden" /><input name="decision" value="request" type="hidden" /><label><span data-i18n>Reason</span><textarea name="reason" rows="3" maxlength="500" required></textarea></label><button class="work-button work-button-secondary" type="submit" data-i18n>@(direct ? "Confirm cancellation" : "Send cancellation request")</button></form>
         </details>

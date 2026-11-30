@@ -72,6 +72,9 @@
         el('manualIdReview').value = 'false'; el('continueManualId').hidden = true;
         const controller = new AbortController();
         const checkTimeout = setTimeout(() => controller.abort(), 55000);
+        const progressTimer = setTimeout(() => {
+            if (checkingId) el('idCheckMessage').textContent = 'Still checking your ID. If automatic reading is uncertain, you can choose manual admin review.';
+        }, 8000);
         try {
             const data = new FormData();
             data.set('__RequestVerificationToken', form.elements.namedItem('__RequestVerificationToken').value);
@@ -114,7 +117,7 @@
             el('idCheckMessage').dataset.state = 'error'; return false;
         }
         finally {
-            clearTimeout(checkTimeout); checkingId = false; el('openCamera').disabled = false;
+            clearTimeout(checkTimeout); clearTimeout(progressTimer); checkingId = false; el('openCamera').disabled = false;
             const offered = checkedMode === 'manual' && el('manualIdReview').value !== 'true' && !!el('idCheckToken').value;
             el('openCamera').textContent = offered ? 'Retry ID check' : 'Open camera';
             el('openCamera').dataset.idAction = offered ? 'retry' : 'camera';

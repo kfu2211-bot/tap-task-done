@@ -1251,3 +1251,37 @@ Object.assign(window.TTS_FIL_LABELS, {
 });
 
 Object.assign(window.TTS_FIL_LABELS, {"Proposed price":"Iminungkahing presyo"});
+
+Object.assign(window.TTS_FIL_LABELS, {
+  "Cancellation options": "Mga opsyon sa pagkansela",
+  "Need to cancel this job?": "Kailangang kanselahin ang trabahong ito?",
+  "Discuss finished work and payment before requesting cancellation.": "Pag-usapan ang natapos na trabaho at bayad bago humiling ng pagkansela.",
+  "Send a request for the client to review. This does not cancel the job immediately.": "Magpadala ng kahilingan para suriin ng kliyente. Hindi nito agad kinakansela ang trabaho."
+});
+
+Object.assign(window.TTS_FIL_LABELS, {
+  "Rotate photo": "Paikutin ang larawan",
+  "(required)": "(kailangan)",
+  "A phone number is required. Choose when to share it from the task conversation in Messages.": "Kailangan ang numero ng telepono. Piliin kung kailan ito ibabahagi sa pag-uusap tungkol sa gawain sa Mga mensahe.",
+  "Enter a valid phone number. This field is required.": "Maglagay ng wastong numero ng telepono. Kailangan ang field na ito.",
+  "Use original photo": "Gamitin ang orihinal na larawan",
+  "Opening photo…": "Binubuksan ang larawan…",
+  "Drag the crop corners or use the trim sliders. Keep every ID edge visible.": "I-drag ang mga sulok o gamitin ang sliders. Panatilihing kita ang lahat ng gilid ng ID.",
+  "The crop preview could not open this photo. You can use the original photo or choose another JPG or PNG.": "Hindi mabuksan ang crop preview. Maaaring gamitin ang orihinal o pumili ng ibang JPG o PNG.",
+  "Original photo selected. Cropping is optional.": "Napili ang orihinal na larawan. Opsyonal ang pag-crop.",
+  "Cropped photo selected for submission.": "Napili ang na-crop na larawan para isumite.",
+  "Crop applied. Open camera to check the ID, or use the original photo.": "Na-crop na. Buksan ang camera para ma-check ang ID, o gamitin ang orihinal na larawan.",
+  "Could not crop this photo. Try again or use the original.": "Hindi ma-crop ang larawan. Subukan muli o gamitin ang orihinal.",
+  "Crop is available for JPG and PNG photos. PDFs use their first page.": "Maaaring i-crop ang JPG at PNG. Unang pahina ang ginagamit sa PDF.",
+  "Choose a photo no larger than 5 MB.": "Pumili ng larawang hindi lalampas sa 5 MB.",
+  "Still checking your ID. If automatic reading is uncertain, you can choose manual admin review.": "Sinusuri pa ang ID. Kapag hindi tiyak ang awtomatikong pagbasa, maaaring piliin ang manual na pagsusuri ng admin.",
+  "Manual review selected. An admin must check your ID number before approval.": "Napili ang manual na pagsusuri. Kailangang suriin ng admin ang numero ng ID bago aprubahan.",
+  "ID details matched. You can open the camera.": "Tugma ang mga detalye ng ID. Maaari nang buksan ang camera.",
+  "The automatic reader could not confidently read your ID number. You can retry or continue to selfie for manual admin review. This does not verify your identity.": "Hindi tiyak ang awtomatikong pagbasa sa numero ng ID. Subukan muli o magpatuloy sa selfie para suriin ng admin. Hindi pa nito nave-verify ang iyong pagkakakilanlan.",
+  "The automatic reading differs from the ID type or number you entered. Check your details before continuing. You can retry or continue to selfie for manual admin review. This does not verify your identity.": "Iba ang nabasa ng checker sa uri o numero ng ID na inilagay mo. Suriin muna ang mga detalye. Subukan muli o magpatuloy sa selfie para suriin ng admin. Hindi pa verified ang iyong pagkakakilanlan.",
+  "Automatic ID reading took too long. You can retry or continue to selfie for manual admin review. This does not verify your identity.": "Natagalan ang awtomatikong pagbasa. Subukan muli o magpatuloy sa selfie para suriin ng admin. Hindi pa verified ang iyong pagkakakilanlan.",
+  "Automatic ID reading is temporarily unavailable. You can retry or continue to selfie for manual admin review. This does not verify your identity.": "Pansamantalang hindi magamit ang awtomatikong pagbasa. Subukan muli o magpatuloy sa selfie para suriin ng admin. Hindi pa verified ang iyong pagkakakilanlan.",
+  "The document could not be opened in time. Choose a smaller JPG or PNG and try again.": "Hindi mabuksan ang dokumento sa takdang oras. Pumili ng mas maliit na JPG o PNG at subukan muli.",
+  "This document could not be opened. Choose another valid JPG, PNG or PDF.": "Hindi mabuksan ang dokumento. Pumili ng ibang wastong JPG, PNG o PDF.",
+  "Choose manual admin review before continuing with an ID that could not be automatically matched.": "Piliin ang manual na pagsusuri ng admin bago magpatuloy sa ID na hindi awtomatikong maitugma."
+});

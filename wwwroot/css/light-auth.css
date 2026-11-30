@@ -137,6 +137,8 @@ html:has(.page), body:has(.page) {
 }
 .page .birth-date-error:empty { display: none; }
 .page .date-row .dropdown-button[aria-invalid="true"] { border-color: #b94440; }
+.page .date-row .dropdown-button[aria-invalid="true"] { box-shadow:0 0 0 2px rgba(185,68,64,.18); }
+html[data-theme="dark"] .page .date-row .dropdown-button[aria-invalid="true"] { border-color:#ff9d95; box-shadow:0 0 0 2px rgba(255,157,149,.2); }
 html[data-theme="dark"] .page .birth-date-error { background: #462727; color: #ffd2ce; }
 .page.registration-page { display: flex; flex-direction: column; min-height: 100vh; background: #f6f7f3; }
 .registration-page .login-logo { position: static; align-self: flex-start; margin: 24px clamp(16px, 4vw, 48px) 0; }

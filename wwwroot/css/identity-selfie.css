@@ -100,5 +100,11 @@ html[data-theme="dark"] .identity-comparison :is(img, object) {
 .verification-page .id-crop-editor[open] { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 1fr); gap: 12px 24px; }
 .verification-page .id-crop-editor > :is(summary, p) { grid-column: 1 / -1; }
 .verification-page .id-crop-editor canvas { margin: auto; }
+.verification-page .id-crop-editor canvas { touch-action: none; cursor: crosshair; width: 100%; max-width: 640px; }
+.verification-page .id-crop-editor button { min-height:44px; padding:10px 14px; border:1px solid var(--line,#9bc6aa); border-radius:8px; background:var(--surface,#fff); color:inherit; cursor:pointer; }
+.verification-page .id-crop-editor button:focus-visible { outline:3px solid #21876a; outline-offset:3px; }
+.verification-page .id-crop-editor input[type="range"] { min-height:44px; }
+.verification-page .id-crop-editor #useOriginalId { grid-column:1/-1; justify-self:start; }
+.verification-page .id-crop-editor .selfie-actions { flex-wrap:wrap; }
 .verification-page .id-file-selection { margin: 6px 0; font-size: 12px; overflow-wrap: anywhere; }
 @media (max-width: 650px) { .verification-page .id-crop-editor[open] { grid-template-columns: minmax(0, 1fr); } }

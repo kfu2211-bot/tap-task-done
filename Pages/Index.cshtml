@@ -161,7 +161,7 @@
 
                     <div class="form-group">
 
-                        <p id="birthDateError" class="birth-date-error" role="alert"></p>
+                        <p id="birthDateError" class="birth-date-error" role="alert" data-i18n>@Model.BirthDateError</p>
                         <label>
                             DATE OF BIRTH
                         </label>
@@ -175,7 +175,7 @@
                                  id="monthDropdown">
 
                                 <button type="button"
-                                        class="dropdown-button">
+                                        class="dropdown-button" aria-invalid="@(Model.BirthDateError is not null ? "true" : null)" aria-describedby="birthDateError">
 
                                     <span data-i18n>
                                         Month
@@ -261,7 +261,7 @@
                                  id="dayDropdown">
 
                                 <button type="button"
-                                        class="dropdown-button">
+                                        class="dropdown-button" aria-invalid="@(Model.BirthDateError is not null ? "true" : null)" aria-describedby="birthDateError">
 
                                     <span data-i18n>
                                         Day
@@ -319,7 +319,7 @@
                                  id="yearDropdown">
 
                                 <button type="button"
-                                        class="dropdown-button">
+                                        class="dropdown-button" aria-invalid="@(Model.BirthDateError is not null ? "true" : null)" aria-describedby="birthDateError">
 
                                     <span data-i18n>
                                         Year
