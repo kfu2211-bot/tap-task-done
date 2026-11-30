@@ -38,4 +38,4 @@ public static class JobTypes
         return jobs.Any(job => TaskSchedule.StartUtc(job.ScheduleText) is not DateTime otherStart || job.WorkEndUtc is not DateTime otherEnd || Overlaps(start.Value, endUtc.Value, otherStart, otherEnd));
     }
 }
-public record JobTypeInput(string? Value = null, DateTime? WorkEndUtc = null, bool RequireEnd = true);
+public record JobTypeInput(string? Value = null, DateTime? WorkEndUtc = null, bool RequireEnd = true, bool ShowStartPicker = false);

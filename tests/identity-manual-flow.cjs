@@ -4,7 +4,7 @@ function fixture(result){
  function node(id){if(!nodes.has(id))nodes.set(id,{id,value:'',hidden:false,disabled:false,checked:false,textContent:'',dataset:{},files:[],listeners:{},setAttribute(){},removeAttribute(){},classList:{add(){},remove(){}},addEventListener(name,fn){(this.listeners[name]??=[]).push(fn);},reportValidity(){return true;},getTracks(){return[];}});return nodes.get(id);}
  const file={name:'test-id.jpg',size:100,type:'image/jpeg'};node('governmentId').files=[file];
  node('documentType').value="Driver's License";node('documentType').selectedOptions=[{dataset:{numberLabel:'License No.',numberHelp:'Use License No.'}}];
- node('idNumber').value='A01-23-456789';node('captureSteps').value='["front","left","right","tilt","front"]';
+ node('idNumber').value='A01-23-456789';node('captureSteps').value='["front","left","right","front"]';
  node('selfieConsent').checked=true;node('manualIdReview').value='false';node('continueManualId').hidden=true;
  node('identityForm').elements={namedItem:()=>({value:'csrf'})};node('identityForm').action='https://example.test/IdentityVerification';
  node('selfieVideo').videoWidth=640;node('selfieVideo').videoHeight=480;node('selfieVideo').play=async()=>{};

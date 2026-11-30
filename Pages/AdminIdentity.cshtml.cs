@@ -92,9 +92,9 @@ public class AdminIdentityModel(ApplicationDbContext db, IDataProtectionProvider
                 if (ReadText("id-number") != IdentityDocumentTypes.NormalizeNumber(numberOnDocument!) || ReadText("document-type") != typeOnDocument)
                 { return Result(false, "The ID type or number read from the document does not match the submission. Request correction or reject the request."); }
                 var steps = System.Text.Json.JsonSerializer.Deserialize<string[]>(ReadText("capture-sequence") ?? "[]");
-                if (steps?.Length != 5 || !evidence.Any(x => x.Kind == "id") || Enumerable.Range(0, 5).Any(i => !evidence.Any(x => x.Kind == $"capture-{i}")))
+                if (steps?.Length is not (4 or 5) || !evidence.Any(x => x.Kind == "id") || Enumerable.Range(0, steps.Length).Any(i => !evidence.Any(x => x.Kind == $"capture-{i}")))
                 { return Result(false, "Complete camera evidence is unavailable. Request a new submission before approving."); }
-                foreach (var image in evidence.Where(x => x.Kind == "id" || Enumerable.Range(0, 5).Any(i => x.Kind == $"capture-{i}"))) protector.Unprotect(image.EncryptedData);
+                foreach (var image in evidence.Where(x => x.Kind == "id" || Enumerable.Range(0, steps.Length).Any(i => x.Kind == $"capture-{i}"))) protector.Unprotect(image.EncryptedData);
             }
             catch (Exception ex) when (ex is System.Security.Cryptography.CryptographicException or System.Text.Json.JsonException)
             { return Result(false, "Verification evidence cannot be read. Request resubmission before approval."); }

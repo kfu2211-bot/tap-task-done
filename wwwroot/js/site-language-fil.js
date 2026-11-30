@@ -236,6 +236,9 @@ Specific service (optional)	Partikular na serbisyo (opsyonal)
 General task	Pangkalahatang task
 Post closing date	Petsa ng pagsasara ng post
 After publishing, your post stays open through this date (Philippine time).	Mananatiling bukas ang post hanggang sa petsang ito (oras sa Pilipinas).
+Arrival date	Petsa ng pagdating
+Arrival time	Oras ng pagdating
+Set your arrival date and time, then choose an expected finish below. Both are required.	Itakda ang petsa at oras ng pagdating, saka ang inaasahang pagtatapos sa ibaba. Parehong kailangan.
 Preferred date and time	Gustong petsa at oras
 Preferred date	Gustong petsa
 Preferred time	Gustong oras

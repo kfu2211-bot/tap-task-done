@@ -3,7 +3,7 @@ const nodes=new Map();let countdown,guide,photos=0,stopped=0,clock=10000,capture
 const jobs=new Map();let nextJob=1;
 const BaseCountdown=require('../wwwroot/js/identity-capture-countdown.js');
 function node(id){
- if(!nodes.has(id))nodes.set(id,{value:'',files:[],checked:false,hidden:false,disabled:false,textContent:'',dataset:{},listeners:{},addEventListener(name,fn){(this.listeners[name]??=[]).push(fn);},reportValidity:()=>true});
+ if(!nodes.has(id))nodes.set(id,{value:'',files:[],checked:false,hidden:false,disabled:false,textContent:'',dataset:{},listeners:{},setAttribute(){},removeAttribute(){},classList:{add(){},remove(){}},addEventListener(name,fn){(this.listeners[name]??=[]).push(fn);},reportValidity:()=>true});
  return nodes.get(id);
 }
 class Countdown extends BaseCountdown {
@@ -17,12 +17,12 @@ function advance(ms){clock+=ms;const pending=[...jobs.values()];jobs.clear();pen
 class Guide {
  constructor(video,steps,ready){guide=this;this.ready=ready;this.frames=[];this.index=0;this.complete=false;this.resumes=[];}
  stop(){this.ready(false);}reset(){this.index=0;this.frames=[];this.complete=false;}async load(){}
- start(resume){this.resumes.push(resume);this.frames=[1,2,3,4,5];this.index=5;this.complete=true;this.lastPassedAt=clock;this.ready(true);}
+ start(resume){this.resumes.push(resume);this.frames=[1,2,3,4];this.index=4;this.complete=true;this.lastPassedAt=clock;this.ready(true);}
  async captureSelfie(){photos++;this.ready(false);return new Blob(['checked-frame'],{type:'image/jpeg'});}
 }
 class DataTransfer {constructor(){this.files=[];this.items={add:file=>this.files.push(file)};}}
 class FormData {set(){}}
-node('captureSteps').value='["front","left","right","tilt","front"]';
+node('captureSteps').value='["front","left","right","front"]';
 node('governmentId').files=[{name:'test.jpg'}];node('idNumber').value='A0123456789';
 node('documentType').value="Driver's License";node('documentType').selectedOptions=[{dataset:{numberLabel:'License No.',numberHelp:'Use License No.'}}];
 node('selfieConsent').checked=true;node('manualIdReview').value='false';node('continueManualId').hidden=true;
@@ -45,9 +45,9 @@ async function click(id){for(const fn of node(id).listeners.click||[])await fn()
  advance(1000);assert.match(node('selfieCountdown').textContent,/2/);
  advance(1000);assert.match(node('selfieCountdown').textContent,/1/);
  advance(1000);await capturePromise;
- assert.equal(photos,1);assert.equal(node('selfieFile').files.length,1);assert.equal(node('selfiePreview').hidden,false);assert.equal(stopped,1);assert.equal(guide.frames.length,5);
+ assert.equal(photos,1);assert.equal(node('selfieFile').files.length,1);assert.equal(node('selfiePreview').hidden,false);assert.equal(stopped,1);assert.equal(guide.frames.length,4);
  await countdown.onCapture();assert.equal(photos,1,'stopped camera cannot take duplicate photos');
- await click('retakeSelfie');assert.equal(guide.resumes.at(-1),true,'retake keeps the five accepted movement frames');
+ await click('retakeSelfie');assert.equal(guide.resumes.at(-1),true,'retake keeps the four accepted movement frames');
  guide.ready(false);await countdown.onCapture();assert.equal(photos,1,'failed current checks block countdown completion');
  console.log('PASS: countdown captures the inspected selfie automatically, closes camera, prevents duplicates, keeps movements on retake, and blocks failed checks');
 })().catch(error=>{console.error(error);process.exitCode=1;});

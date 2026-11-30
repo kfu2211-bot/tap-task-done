@@ -607,7 +607,7 @@
                             <textarea id="taskDescriptionInput" name="description" maxlength="500" required placeholder="Describe the task, including important details or materials needed."></textarea>
                         </label>
 
-                        <partial name="_JobTypeInput" model="new tts.Data.JobTypeInput()" />
+
                         <div class="post-work-details">
                             <label class="post-field">
                                 <span data-i18n>Task Budget (₱)</span>
@@ -617,20 +617,7 @@
                             <partial name="_TaskLocationPicker" model="new tts.Data.TaskLocationInput(ShowArrivalInstructions: true)" />
                         </div>
 
-                        <label class="post-field">
-                            <span>Preferred date and time <em>Optional</em></span>
-                            <div class="quick-schedule-picker" aria-label="Preferred date and time">
-                                <label class="quick-schedule-field"><span data-i18n>Preferred date</span><input id="preferredDateInput" type="date" /></label>
-                                <label class="quick-schedule-field"><span data-i18n>Preferred time</span><input id="preferredTimeInput" type="time" /></label>
-                                <div class="quick-schedule-actions" aria-label="Quick date options">
-                                    <button type="button" id="scheduleTodayButton">Today</button>
-                                    <button type="button" id="scheduleTomorrowButton">Tomorrow</button>
-                                    <button type="button" id="scheduleChooseDateButton">Choose date</button>
-                                    <button type="button" id="scheduleClearButton" class="schedule-clear-button">Clear schedule</button>
-                                </div>
-                            </div>
-                            <small class="schedule-help" data-i18n>You can change this anytime before a freelancer accepts, or leave it empty to schedule later.</small>
-                        </label>
+                        <partial name="_JobTypeInput" model="new tts.Data.JobTypeInput(ShowStartPicker: true)" />
 
                         <p id="taskReviewError" role="alert" hidden style="color:var(--danger, #c0392b);font-weight:600"></p>
                         <div class="post-form-actions"><small data-i18n>You can edit your task before publishing.</small>
