@@ -22,3 +22,12 @@
         <p class="work-help" data-i18n>No automatic cancellation or completion applies.</p>
     </section>
 }
+else if (OverduePlan.RunningLate(Model.Task, Model.Now)) {
+    <section class="job-flow-card job-flow-attention" id="overdue-plan-@Model.Task.Id" data-plan-panel>
+        <div class="work-section-heading"><h3 data-i18n>Expected finish has passed</h3><span class="work-status" data-status="In progress" data-i18n>Job still active</span></div>
+        <p class="work-help" data-i18n>The job has already started and remains active. Contact each other about the delay and review any changes to the agreed finish time in work details.</p>
+        <div class="work-primary-actions"><a class="work-button work-button-secondary" href="/Messages?taskId=@Model.Task.Id" data-i18n>Message</a><a class="work-button work-button-secondary" href="#work-details-@Model.Task.Id" data-i18n>Review work details</a></div>
+        <p class="work-help" data-i18n>Passing the expected finish does not automatically cancel or complete the job, or apply a penalty.</p>
+        @if (Model.Task.JobType is "long" or "multi-day") { <p class="work-help" data-i18n>New applications and acceptances remain locked until confirmed completion or an approved resolution. You can still browse and message.</p> }
+    </section>
+}

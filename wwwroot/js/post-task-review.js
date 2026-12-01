@@ -7,6 +7,20 @@
         if (event.defaultPrevented) return;
         event.preventDefault();
         if (saving || !form.reportValidity()) return;
+        const date = document.getElementById('preferredDateInput');
+        const time = document.getElementById('preferredTimeInput');
+        if (!date?.value || !time?.value) {
+            error.textContent = window.ttsTranslate?.('Choose an arrival date and time.') || 'Choose an arrival date and time.';
+            error.hidden = false;
+            (date?.value ? time : date)?.focus();
+            return;
+        }
+        // Serialize before any request, without depending on a later submit listener.
+        // datetime-local values are Philippine wall time, not browser-localized text.
+        const schedule = date.value + 'T' + time.value;
+        document.getElementById('databaseSchedule').value = schedule;
+        const data = new FormData(form);
+        data.set('schedule', schedule);
         saving = true;
         error.hidden = true;
         const buttons = [...form.querySelectorAll('button[type="submit"], input[type="submit"]')];
@@ -15,7 +29,7 @@
         const controller = new AbortController();
         const timer = globalThis.setTimeout(() => controller.abort(), 30000);
         try {
-            const response = await fetch(form.action, { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json' }, signal: controller.signal });
+            const response = await fetch(form.action, { method: 'POST', body: data, headers: { Accept: 'application/json' }, signal: controller.signal });
             if (!response.headers.get('content-type')?.includes('application/json')) {
                 throw new Error(response.status === 400 || response.redirected
                     ? 'Your session may have expired. Open this site in another tab to sign in, then try again here.'

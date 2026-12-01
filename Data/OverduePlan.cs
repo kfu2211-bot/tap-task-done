@@ -4,6 +4,8 @@ namespace tts.Data;
 public static class OverduePlan
 {
     public const string Event = "overdue-plan-confirmed";
+    public static bool RunningLate(MarketplaceTask task, DateTime now) =>
+        task.Status is "on-the-way" or "arrived" or "in-progress" && task.WorkEndUtc is { } end && now >= end;
     public static bool Expired(MarketplaceTask task, DateTime now) => task.Status == "assigned" && task.WorkEndUtc is { } end && now >= end;
     public static bool Required(MarketplaceTask task, DateTime now) => task.Status == "assigned" && TaskSchedule.StartUtc(task.ScheduleText) is { } start && now >= start.AddMinutes(30);
     public static bool Confirmed(IEnumerable<TaskProgressEvent> events, WorkAgreement? agreement, int actor, DateTime now) =>

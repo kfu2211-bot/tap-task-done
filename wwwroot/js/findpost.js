@@ -599,6 +599,8 @@ document.addEventListener("DOMContentLoaded", function () {
     function resetSchedulePicker() {
         if (preferredDateInput) preferredDateInput.value = "";
         if (preferredTimeInput) preferredTimeInput.value = "";
+        preferredDateInput?.dispatchEvent(new Event('input', { bubbles: true }));
+        preferredTimeInput?.dispatchEvent(new Event('input', { bubbles: true }));
     }
 
     function selectedSchedule() {
@@ -635,23 +637,16 @@ document.addEventListener("DOMContentLoaded", function () {
         cancelPostTaskButton.addEventListener("click", function () {
             if (findFreelancerButton.hidden) showPostTask(); else showFindFreelancer();
         });
-        databasePostTaskForm.addEventListener("submit", function (event) {
-            const schedule = selectedSchedule();
-            if (schedule.error) {
-                event.preventDefault();
-                alert(schedule.error);
-                return;
-            }
-            document.getElementById("databaseSchedule").value = schedule.value;
-        });
     }
 
     document.getElementById("scheduleTodayButton")?.addEventListener("click", function () {
         preferredDateInput.value = localDateValue(new Date());
+        preferredDateInput.dispatchEvent(new Event('input', { bubbles: true }));
     });
     document.getElementById("scheduleTomorrowButton")?.addEventListener("click", function () {
         const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate() + 1);
         preferredDateInput.value = localDateValue(tomorrow);
+        preferredDateInput.dispatchEvent(new Event('input', { bubbles: true }));
     });
     document.getElementById("scheduleChooseDateButton")?.addEventListener("click", function () {
         preferredDateInput?.showPicker?.();

@@ -145,6 +145,15 @@ Check(OverduePlan.Expired(lateJob,flowNow) && !OverduePlan.Ready(lateJob,lateAgr
 lateJob.WorkEndUtc=flowNow.AddHours(4);
 Check(!OverduePlan.Required(lateJob,flowNow.AddMinutes(-31)), "The overdue recovery gate does not add confirmation to an on-time job");
 Check(!OverduePlan.Confirmed(confirmations,lateAgreement,30,flowNow) && !OverduePlan.Confirmed(confirmations,lateAgreement,0,flowNow), "Travel confirmation is actor scoped");
+foreach (var type in new[] { "short", "long", "multi-day" }) {
+    foreach (var state in new[] { "on-the-way", "arrived", "in-progress" }) {
+        var running = new MarketplaceTask { Status = state, JobType = type, WorkEndUtc = flowNow };
+        Check(OverduePlan.RunningLate(running, flowNow) && !OverduePlan.RunningLate(running, flowNow.AddSeconds(-1)), "Overrun notice starts at expected finish for " + type + " / " + state);
+        Check(running.Status == state && !OverduePlan.Expired(running, flowNow) && !OverduePlan.Required(running, flowNow), "Overrun preserves active status and does not reapply the pre-travel gate");
+    }
+}
+foreach (var state in new[] { "assigned", "awaiting-confirmation", "completed", "cancelled", "disputed" })
+    Check(!OverduePlan.RunningLate(new MarketplaceTask { Status = state, WorkEndUtc = flowNow }, flowNow), "Overrun notice excludes " + state);
 var waitingJob = new MarketplaceTask { Id=501, Status="awaiting-confirmation", JobType="long" };
 var reviewEvents = new List<TaskProgressEvent> { new() { Id=1,Status="awaiting-confirmation",CreatedAtUtc=flowNow.AddHours(-24) } };
 Check(CompletionFollowUp.Due(waitingJob,reviewEvents,flowNow) && !CompletionFollowUp.Due(waitingJob,reviewEvents,flowNow.AddSeconds(-1)), "Completion review opens at the 24-hour boundary");
