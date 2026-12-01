@@ -44,20 +44,27 @@ public class IdentityVerificationModel(ApplicationDbContext db, IDataProtectionP
     }
     public async Task<IActionResult> OnPostAsync(string? idNumber, IFormFile? governmentId, IFormFile? certification, IFormFile? supportingDocument, IFormFile? selfie, bool consent, string? documentType, string? captureToken, string? idCheckToken, bool manualIdReview, CancellationToken ct)
     {
-        if (!availability.Enabled) return NotFound();
-        if (!IdentityDocumentTypes.Supports(documentType)) { Notice = "Choose a supported government photo ID type. Other images are not accepted as identity documents."; return RedirectToPage(); }
+        Response.Headers.CacheControl = "no-store";
+        bool jsonRequested = Request.Headers.Accept.Any(h => h?.Contains("application/json", StringComparison.OrdinalIgnoreCase) == true);
+        IActionResult Failure(string message, int status = 422) {
+            logger.LogWarning("Identity submission rejected for user {UserId}: {Reason}", UserId, message);
+            if (jsonRequested) return new JsonResult(new { success = false, message }) { StatusCode = status };
+            Notice = message; return RedirectToPage();
+        }
+        if (!availability.Enabled) return Failure("Verification is temporarily unavailable. Please try again later.", 503);
+        if (!IdentityDocumentTypes.Supports(documentType)) { return Failure("Choose a supported government photo ID type. Other images are not accepted as identity documents."); }
         idNumber = (idNumber ?? "").Trim();
-        if (UserId <= 0 || !IdentityDocumentTypes.ValidNumber(idNumber) || governmentId is null) { Notice = "Enter the exact ID number printed on your selected ID, using letters, digits, spaces or hyphens, and choose the matching document."; return RedirectToPage(); }
+        if (UserId <= 0 || !IdentityDocumentTypes.ValidNumber(idNumber) || governmentId is null) { return Failure("Enter the exact ID number printed on your selected ID, using letters, digits, spaces or hyphens, and choose the matching document."); }
         idNumber = IdentityDocumentTypes.NormalizeNumber(idNumber);
         var challenge = IdentityCaptureChallenge.Read(captureToken, UserId, protection);
-        if (challenge is null) { Notice = "Your camera session expired. Reload and complete the guided face capture again."; return RedirectToPage(); }
-        if (!consent || selfie is null || selfie.Length == 0) { Notice = "Take a selfie and consent to manual identity review before submitting."; return RedirectToPage(); }
+        if (challenge is null) { return Failure("Your camera session expired. Reload and complete the guided face capture again."); }
+        if (!consent || selfie is null || selfie.Length == 0) { return Failure("Take a selfie and consent to manual identity review before submitting."); }
         try {
             var captures = new List<(byte[] Bytes, string Type)>();
             for (var i = 0; i < challenge.Steps.Length; i++)
             {
                 var frame = Request.Form.Files.GetFile($"captureStep{i}");
-                if (frame is null || frame.Length > 1024 * 1024) { Notice = "Complete all camera movements before submitting."; return RedirectToPage(); }
+                if (frame is null || frame.Length > 1024 * 1024) { return Failure("Complete all camera movements before submitting."); }
                 var capture = await ReadFile(frame, ct);
                 if (capture.Type is not ("image/jpeg" or "image/png")) throw new ArgumentException();
                 captures.Add(capture);
@@ -69,21 +76,25 @@ public class IdentityVerificationModel(ApplicationDbContext db, IDataProtectionP
             if (checkMode is null)
             {
                 var check = await idOcr.CheckAsync(UserId, documentType!, idNumber, idFile.Bytes, idFile.Type, ct);
-                if (!check.Success) { Notice = check.Message; return RedirectToPage(); }
+                if (!check.Success) { return Failure(check.Message); }
                 checkMode = "matched";
             }
             if (checkMode == "manual" && !manualIdReview)
-            { Notice = "Choose manual admin review before continuing with an ID that could not be automatically matched."; return RedirectToPage(); }
+            { return Failure("Choose manual admin review before continuing with an ID that could not be automatically matched."); }
             // TiDB does not support SERIALIZABLE. Lock the stable owner row to
             // serialize this user's submissions, including their first request.
             await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.RepeatableRead, ct);
             var owner = await db.Users.FromSqlInterpolated($"SELECT * FROM tbl_user WHERE Id = {UserId} FOR UPDATE").AsNoTracking().ToListAsync(ct);
-            if (owner.Count != 1) { Notice = "Your account could not be found. Sign in again before submitting."; return RedirectToPage(); }
+            if (owner.Count != 1) { return Failure("Your account could not be found. Sign in again before submitting."); }
             // A locking read sees the latest committed request after waiting for
             // the owner lock, rather than an older repeatable-read snapshot.
             var current = await db.IdentityRequests.FromSqlInterpolated($"SELECT * FROM identity_requests WHERE UserId = {UserId} ORDER BY Id DESC LIMIT 1 FOR UPDATE").AsNoTracking().ToListAsync(ct);
-            var latest = current.SingleOrDefault()?.Status;
-            if (latest is "pending" or "approved") { Notice = "A request is already pending or approved."; return RedirectToPage(); }
+            var latest = current.SingleOrDefault();
+            if (latest?.Status == "pending") {
+                if (jsonRequested) return new JsonResult(new { success = true, status = "pending", requestId = latest.Id, message = "A request is already pending for admin review." });
+                Notice = "A request is already pending for admin review."; return RedirectToPage();
+            }
+            if (latest?.Status == "approved") return Failure("Your identity is already approved. Reload to see the current status.", 409);
             var protector = protection.CreateProtector("tts.identity.documents.v1");
             var request = new IdentityRequest { UserId = UserId, IdLast4 = idNumber[^4..], Status = "pending", CreatedAt = DateTime.UtcNow };
             db.IdentityRequests.Add(request);
@@ -99,9 +110,13 @@ public class IdentityVerificationModel(ApplicationDbContext db, IDataProtectionP
             AddResource("consent", (System.Text.Encoding.UTF8.GetBytes("Identity review consent v2: encrypted ID, full ID number, selfie and guided capture frames for manual review; accepted at submission. Browser movement checks are not certified liveness or document authentication."), "text/plain"));
             if (cert is not null) AddResource("certification", cert.Value);
             if (other is not null) AddResource("supporting", other.Value);
-            await db.SaveChangesAsync(ct); await tx.CommitAsync(ct); Notice = checkMode == "manual" ? "Submitted for manual review. Your ID number has not been automatically verified; an admin will compare it with your ID." : "Verification request submitted for admin review.";
-        } catch (ArgumentException) { Notice = "Each file must be a valid JPG, PNG or PDF no larger than 5 MB."; }
-          catch (Exception ex) when (ex is MySqlConnector.MySqlException or DbUpdateException or InvalidOperationException) { logger.LogError(ex, "Unable to save identity request"); Notice = "Could not save the request. Please try again later."; }
+            await db.SaveChangesAsync(ct); await tx.CommitAsync(ct);
+            var confirmation = checkMode == "manual" ? "Submitted for manual review. Your ID number has not been automatically verified; an admin will compare it with your ID." : "Verification request submitted for admin review.";
+            logger.LogInformation("Identity request {RequestId} saved for user {UserId} with {CaptureCount} camera frames.", request.Id, UserId, captures.Count);
+            if (jsonRequested) return new JsonResult(new { success = true, status = "pending", requestId = request.Id, message = confirmation });
+            Notice = confirmation;
+        } catch (ArgumentException) { return Failure("Each file must be a valid JPG, PNG or PDF no larger than 5 MB."); }
+          catch (Exception ex) when (ex is MySqlConnector.MySqlException or DbUpdateException or InvalidOperationException) { logger.LogError(ex, "Unable to save identity request for user {UserId}", UserId); return Failure("Could not save the request. Your submission is not confirmed. Please try again later.", 503); }
         return RedirectToPage();
     }
     private static async Task<(byte[] Bytes, string Type)> ReadFile(IFormFile file, CancellationToken ct)

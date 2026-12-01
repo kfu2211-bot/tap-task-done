@@ -7,6 +7,7 @@
 <main class="identity-workspace">
     <div class="identity-heading"><div><p class="identity-eyebrow" data-i18n>IDENTITY CHECKS</p><h1>Verification requests</h1><p data-i18n>Review submitted documents and record your decision.</p></div><span class="identity-count">@(Model.DatabaseUnavailable ? "Unavailable" : $"{Model.Items.Count} requests")</span></div>
     <nav class="identity-queues" aria-label="Verification queues">
+        <a asp-page="/AdminIdentity" asp-route-embedded="@Model.Embedded" asp-route-queue="@Model.Queue" data-i18n>Refresh requests</a>
         @foreach (var filter in new[] { (Key: "pending", Label: "Pending"), (Key: "approved", Label: "Approved"), (Key: "rejected", Label: "Rejected / Resubmit") })
         {
             <a asp-page="/AdminIdentity" asp-route-embedded="@Model.Embedded" asp-route-queue="@filter.Key"

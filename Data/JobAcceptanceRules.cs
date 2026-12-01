@@ -21,4 +21,4 @@ public static class JobAcceptanceRules
         BlockingTasks(db, freelancerId, exceptTask).AnyAsync(ct);
 }
 
-public record JobOfferView(MarketplaceTask Task, string? OfferStatus, bool WorkLocked = false);
+public record JobOfferView(MarketplaceTask Task, string? OfferStatus, bool WorkLocked = false, string? Revision = null);

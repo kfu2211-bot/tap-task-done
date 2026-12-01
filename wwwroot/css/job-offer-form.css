@@ -76,3 +76,17 @@ html body :is(.job-offer-actions, .job-offer-editor) .post-submit-button {
 .offer-submit-feedback { padding: 14px 16px; border: 1px solid #bfd7c6; border-radius: 10px; background: #edf5ee; color: #175e45; }
 .offer-submit-feedback[role="alert"] { background: #fff4f2; border-color: #d9aaa4; color: #8b2020; }
 .offer-submit-feedback p { margin: 0 0 10px; }
+.pending-offer-panel { margin-top: 12px; padding: 16px; border: 1px solid var(--line, #c9ddcd); border-radius: 12px; background: var(--surface-2, #edf5ee); color: var(--text, #175e45); }
+.pending-offer-panel > p { margin: 6px 0 12px; }
+.pending-offer-buttons { display: flex; flex-wrap: wrap; align-items: start; gap: 10px; }
+.pending-offer-withdraw { min-width: 0; }
+.pending-offer-withdraw > summary, .pending-offer-danger { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 10px 16px; border: 1px solid #b74438; border-radius: 8px; background: transparent; color: #9c3027; cursor: pointer; font: inherit; font-weight: 600; }
+.pending-offer-confirmation { margin-top: 12px; padding: 16px; border: 1px solid var(--line, #c9ddcd); border-radius: 10px; background: var(--surface, #fff); max-width: 500px; }
+.pending-offer-confirmation p { margin: 8px 0 12px; }
+.pending-offer-danger { background: #9c3027; color: #fff; }
+.pending-offer-panel [data-withdraw-error] { color: #9c3027; }
+.pending-offer-panel [hidden] { display: none !important; }
+.pending-offer-panel :is(button, summary, a):focus-visible { outline: 2px solid var(--brand, #176b50); outline-offset: 3px; }
+.pending-offer-panel button:disabled { opacity: .65; cursor: wait; }
+html[data-theme="dark"] .pending-offer-withdraw > summary, html[data-theme="dark"] .pending-offer-panel [data-withdraw-error] { color: #ffb7ad; border-color: #dd8d82; }
+@media (max-width: 600px) { .pending-offer-buttons { align-items: stretch; } .pending-offer-withdraw[open] { flex-basis: 100%; } .pending-offer-confirmation { max-width: none; } }

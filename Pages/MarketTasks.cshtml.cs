@@ -350,11 +350,12 @@ public sealed class MarketTasksModel(ApplicationDbContext db, IWebHostEnvironmen
         if (!await ModerationGuard.NewWorkAllowedAsync(db, environment, ct, UserId, task.ClientId)) return OfferFailure("This task cannot receive offers while an account needs identity approval, is pending deletion, or is restricted.");
         await AgreementRules.ConversationAsync(db, id, UserId, ct);
         db.Add(TaskAcceptanceTerms.Snapshot(task, price, UserId));
-        db.MarketplaceOffers.Add(new MarketplaceOffer { TaskId = id, FreelancerId = UserId, Price = price, Message = message, Status = "pending", CreatedAt = DateTime.UtcNow });
+        var sentOffer = new MarketplaceOffer { TaskId = id, FreelancerId = UserId, Price = price, Message = message, Status = "pending", CreatedAt = DateTime.UtcNow };
+        db.MarketplaceOffers.Add(sentOffer);
         db.MarketplaceNotifications.Add(MarketplaceNotification.Create(task.ClientId, id, "offer", "A freelancer sent an offer for your task."));
         try {
             await db.SaveChangesAsync(ct); await transaction.CommitAsync(ct);
-            if (JsonRequested) return new JsonResult(new { success = true, message = "Offer sent. Waiting for the client response.", taskId = id });
+            if (JsonRequested) return new JsonResult(new { success = true, message = "Offer sent. Waiting for the client response.", taskId = id, revision = OfferRevision.For(sentOffer) });
             Notice = "Offer sent. Waiting for the client response.";
             return RedirectToPage("/FindPost", null, new { mode = "jobs", offerSent = id }, "task-" + id);
         }

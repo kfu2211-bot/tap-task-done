@@ -225,6 +225,12 @@ app.Use(async (context, next) =>
         await next();
         return;
     }
+    var identitySubmit = HttpMethods.IsPost(context.Request.Method) && context.Request.Path.Equals("/IdentityVerification", StringComparison.OrdinalIgnoreCase);
+    var identityJson = identitySubmit && context.Request.Headers.Accept.ToString().Contains("application/json", StringComparison.OrdinalIgnoreCase);
+    void IdentityRejected(string reason) {
+        if (identitySubmit) context.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("IdentitySubmission")
+            .LogWarning("Identity POST rejected before page handler ({Reason}).", reason);
+    }
     var admin = await context.AuthenticateAsync("AdminCookie");
     var principal = admin.Succeeded ? admin.Principal : context.User;
     if (principal?.Identity?.IsAuthenticated == true && int.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var id))
@@ -234,9 +240,10 @@ app.Use(async (context, next) =>
             var db = context.RequestServices.GetRequiredService<ApplicationDbContext>();
             if (LoginSecurity.Enabled(app.Configuration) && !await LoginSecurity.SessionValidAsync(db, principal, id, context.RequestAborted))
             {
+                IdentityRejected("session expired or revoked");
                 await context.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
                 await context.SignOutAsync("AdminCookie");
-                if (context.Request.Path.StartsWithSegments("/api")) context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                if (identityJson || context.Request.Path.StartsWithSegments("/api")) context.Response.StatusCode = StatusCodes.Status401Unauthorized;
                 else context.Response.Redirect("/Login?sessionEnded=1");
                 return;
             }
@@ -244,6 +251,7 @@ app.Use(async (context, next) =>
             var emailVerified = !VerificationMailer.Enabled(app.Configuration) || await db.VerifiedEmails.AnyAsync(v => v.UserId == id && db.Users.Any(u => u.Id == id && u.Username == v.Email));
             if (!admin.Succeeded && await ModerationGuard.IsSuspendedAsync(db, id, context.RequestAborted))
             {
+                IdentityRejected("account suspended");
                 await context.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
                 await context.SignOutAsync("BirthdayPending");
                 if (context.Request.Path.StartsWithSegments("/api")) context.Response.StatusCode = StatusCodes.Status401Unauthorized;
@@ -253,6 +261,7 @@ app.Use(async (context, next) =>
             if (!emailVerified || account is null || !account.DateOfBirth.HasValue || account.DateOfBirth.Value.Date > DateTime.UtcNow.AddHours(8).Date.AddYears(-16) ||
                 principal.FindFirstValue("password_version") != AccountStore.SessionFingerprint(account.PasswordHash))
             {
+                IdentityRejected("account eligibility or credentials changed");
                 await context.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
                 await context.SignOutAsync("AdminCookie");
                 if (context.Request.Path.StartsWithSegments("/api")) context.Response.StatusCode = StatusCodes.Status401Unauthorized;

@@ -58,6 +58,7 @@ document.querySelectorAll('[data-job-offer-submit]').forEach(form => {
             link.href = `/MyJobs?view=offers&offerFilter=pending#job-${encodeURIComponent(data.get('id'))}`;
             link.textContent = 'Manage my offer';
             feedback.append(text, link);
+            if (result.revision && window.ttsPendingOffer) window.ttsPendingOffer(feedback, data.get("id"), result.revision, data.get("__RequestVerificationToken"));
         } catch (error) {
             feedback.setAttribute('role', 'alert');
             feedback.textContent = (error.name === 'TimeoutError' ? 'Sending timed out. Check My offers before retrying.' : error.message) + ' Your entries are still here.';

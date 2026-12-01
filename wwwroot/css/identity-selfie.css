@@ -108,3 +108,8 @@ html[data-theme="dark"] .identity-comparison :is(img, object) {
 .verification-page .id-crop-editor .selfie-actions { flex-wrap:wrap; }
 .verification-page .id-file-selection { margin: 6px 0; font-size: 12px; overflow-wrap: anywhere; }
 @media (max-width: 650px) { .verification-page .id-crop-editor[open] { grid-template-columns: minmax(0, 1fr); } }
+
+#identitySubmitError { padding:12px; border:1px solid #b74438; border-radius:8px; color:var(--text,#8b2924); background:var(--surface,#fff); }
+#identitySubmitError a { color:inherit; font-weight:700; }
+#identityForm[hidden], #identitySubmitError[hidden], #identitySubmitFeedback[hidden] { display:none !important; }
+#identitySubmitFeedback { overflow-wrap:anywhere; }

@@ -63,7 +63,11 @@ public class MyJobsModel(ApplicationDbContext db, ILogger<MyJobsModel> logger) :
     public async Task<IActionResult> OnPostPendingOfferAsync(long id, string? action, decimal price, string? message, string? revision, string? taskRevision, CancellationToken ct)
     {
         if (UserId <= 0) return Challenge();
-        IActionResult Back(string text) { Notice = text; return RedirectToPage(new { view = "offers" }); }
+        IActionResult Back(string text, bool success = false) {
+            if (Request.Headers.Accept.Any(h => h?.Contains("application/json", StringComparison.OrdinalIgnoreCase) == true))
+                return new JsonResult(new { success, message = text }) { StatusCode = success ? 200 : 422 };
+            Notice = text; return RedirectToPage(new { view = "offers" });
+        }
         message = (message ?? "").Trim();
         if (!ModelState.IsValid || action is not ("edit" or "withdraw") || (action == "edit" && (price <= 0 || price > 9999999999m || message.Length > 500)))
             return Back("Check your offer amount and message.");
@@ -85,7 +89,7 @@ public class MyJobsModel(ApplicationDbContext db, ILogger<MyJobsModel> logger) :
         db.MarketplaceNotifications.Add(MarketplaceNotification.Create(task.ClientId, task.Id, "offer", action == "withdraw" ? "The freelancer withdrew a pending offer." : "The freelancer updated an offer. Review the latest price before accepting."));
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
-        return Back(action == "withdraw" ? "Offer withdrawn. You cannot reapply to this task." : "Offer updated. Waiting for the client response.");
+        return Back(action == "withdraw" ? "Offer withdrawn. You cannot reapply to this task." : "Offer updated. Waiting for the client response.", true);
     }
 
     public async Task<IActionResult> OnPostWithdrawAsync(long id, string? reason, CancellationToken ct)
