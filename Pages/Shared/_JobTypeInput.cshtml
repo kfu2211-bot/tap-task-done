@@ -15,4 +15,12 @@
     <input id="@(id)-end" type="datetime-local" name="workEnd" step="60" value="@Model.WorkEndUtc?.AddHours(8).ToString("yyyy-MM-ddTHH:mm")" data-job-end required />
     <small data-i18n>Every job needs a start and expected finish to check schedule conflicts. Short and Long Jobs finish on their start date.</small>
     <small data-i18n>Multi-Day Job reserves the full period between start and finish.</small>
+    @if (Model.ShowStartPicker) {
+        <p class="job-duration-summary" data-duration-summary role="status" aria-live="polite" hidden></p>
+        <section class="job-duration-warning" data-duration-warning hidden aria-labelledby="@(id)-duration-title">
+            <strong id="@(id)-duration-title" data-i18n>Check this short schedule</strong>
+            <p data-i18n>There are less than 30 minutes between arrival and expected finish. Check that this allows enough time for the work. You may continue if these times are correct.</p>
+            <label class="job-duration-confirm"><input type="checkbox" data-duration-confirm disabled /><span data-i18n>I checked these times and want to continue.</span></label>
+        </section>
+    }
 </div>

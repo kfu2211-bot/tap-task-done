@@ -1,6 +1,15 @@
 .job-type-field { display: grid; gap: 7px; margin-block: 12px; min-width: 0; }
 .job-type-field :is(select, input) { box-sizing: border-box; width: 100%; min-height: 44px; font: inherit; }
 .job-type-field label { font-weight: 650; margin: 0; }
+.job-duration-summary { margin: 8px 0; padding: 12px; border: 1px solid var(--work-line,#c9ddcd); border-radius: 9px; color: var(--work-text,#175e45); background: var(--work-soft,#edf5ee); line-height: 1.6; overflow-wrap: anywhere; }
+.job-duration-warning { padding: 16px; border: 1px solid #d4a34a; border-radius: 10px; background: #fff8e8; color: #69430b; }
+.job-duration-warning p { margin: 8px 0 12px; line-height: 1.6; }
+.job-type-field .job-duration-confirm { display:flex; align-items:center; gap:12px; min-height:44px; cursor:pointer; line-height:1.5; }
+.job-type-field .job-duration-confirm input { flex:0 0 20px; width:20px; height:20px; min-height:20px; margin:0; accent-color:#176b50; }
+.job-duration-confirm input:focus-visible { outline:2px solid currentColor; outline-offset:3px; }
+.job-duration-summary[hidden], .job-duration-warning[hidden] { display:none !important; }
+html[data-theme="dark"] .job-duration-warning { background:#3b301c; color:#ffe0a3; border-color:#ad863e; }
+html[data-theme="dark"] .job-duration-summary { background:var(--work-soft,#203b30); color:var(--work-text,#eaf5ed); border-color:var(--work-line,#617e6b); }
 .job-type-field small { line-height: 1.5; color: inherit; opacity: .8; }
 .job-type-filter { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin: 12px 0; }
 .job-type-filter label { display: grid; gap: 6px; }
