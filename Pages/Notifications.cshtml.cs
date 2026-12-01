@@ -30,7 +30,7 @@ public class NotificationsModel(ApplicationDbContext db) : PageModel
         var taskIds = Items.Select(n => n.TaskId).Distinct().ToList();
         TaskTitles = await db.MarketplaceTasks.AsNoTracking().Where(t => taskIds.Contains(t.Id)).ToDictionaryAsync(t => t.Id, t => t.Title, ct);
         {
-            try { AccountUpdates = await db.AccountModerationActions.AsNoTracking().Where(x => x.UserId == UserId).OrderByDescending(x => x.Id).Take(100).ToListAsync(ct); }
+            try { AccountUpdates = await db.AccountModerationActions.AsNoTracking().Where(x => x.UserId == UserId && x.Action != IdentityRequestList.ArchiveAction && x.Action != IdentityRequestList.RestoreAction).OrderByDescending(x => x.Id).Take(100).ToListAsync(ct); }
             catch (MySqlConnector.MySqlException) { AccountUpdatesUnavailable = true; }
         }
         return Page();

@@ -80,3 +80,9 @@ html[data-theme="dark"] .admin-report-toast button { background: #30483c; }
         overflow-y: auto;
     }
 }
+
+.identity-list-actions { margin-top:20px; padding-top:16px; border-top:1px solid var(--line,#cfe0d3); }
+.identity-list-actions :is(summary,button) { display:inline-flex; align-items:center; min-height:44px; padding:10px 16px; box-sizing:border-box; border:1px solid var(--line,#aacdb5); border-radius:8px; background:var(--surface,#fff); color:var(--text,#175e45); font:inherit; font-weight:600; cursor:pointer; }
+.identity-list-actions p { margin:12px 0; max-width:60ch; }
+.identity-list-actions :is(summary,button):focus-visible { outline:2px solid var(--brand,#18765b); outline-offset:3px; }
+html[data-theme="dark"] .identity-list-actions :is(summary,button) { background:#203b30; color:#eaf5ed; border-color:#617e6b; }

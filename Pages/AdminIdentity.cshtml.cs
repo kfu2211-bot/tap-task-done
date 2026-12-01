@@ -13,6 +13,7 @@ public class AdminIdentityModel(ApplicationDbContext db, IDataProtectionProvider
     public List<Item> Items { get; private set; } = [];
     public string Queue { get; private set; } = "pending";
     public bool DatabaseUnavailable { get; private set; }
+    public HashSet<long> ArchivedRequestIds { get; private set; } = [];
     public Dictionary<long, string> DocumentTypes { get; private set; } = [];
     public Dictionary<long, string[]> CaptureSequences { get; private set; } = [];
     public HashSet<long> ManualNumberReviews { get; private set; } = [];
@@ -24,8 +25,19 @@ public class AdminIdentityModel(ApplicationDbContext db, IDataProtectionProvider
     {
         Response.Headers.CacheControl = "no-store";
         if (!availability.Enabled) Notice = "Document review is paused until secure document storage is configured. Existing requests are listed below.";
-        Queue = queue is "approved" or "rejected" ? queue : "pending";
-        try { Items = await (from r in db.IdentityRequests.AsNoTracking() join u in db.Users.AsNoTracking() on r.UserId equals u.Id where recordId.HasValue ? r.Id == recordId.Value : Queue == "rejected" ? (r.Status == "rejected" || r.Status == "resubmit") : r.Status == Queue orderby r.Id descending select new Item(r.Id, ((u.FirstName ?? "") + " " + (u.LastName ?? "")).Trim(), r.Status, r.IdLast4, r.CreatedAt, r.Certification != null, r.SupportingDocument != null, !db.IdentityRequests.Any(newer => newer.UserId == r.UserId && newer.Id > r.Id))).Take(100).ToListAsync(ct); }
+        Queue = queue is "approved" or "rejected" or "archived" ? queue : "pending";
+        try {
+            var keys = await db.AccountModerationActions.AsNoTracking().Where(a => a.Action == IdentityRequestList.ArchiveAction &&
+                !db.AccountModerationActions.Any(newer => newer.Id > a.Id && newer.Reason == a.Reason &&
+                    (newer.Action == IdentityRequestList.ArchiveAction || newer.Action == IdentityRequestList.RestoreAction)))
+                .Select(a => a.Reason).ToListAsync(ct);
+            ArchivedRequestIds = keys.Select(IdentityRequestList.RequestId).Where(id => id.HasValue).Select(id => id!.Value).ToHashSet();
+            var archivedIds = ArchivedRequestIds.ToArray();
+            Items = await (from r in db.IdentityRequests.AsNoTracking() join u in db.Users.AsNoTracking() on r.UserId equals u.Id
+                where recordId.HasValue ? r.Id == recordId.Value : Queue == "archived" ? archivedIds.Contains(r.Id) :
+                    !archivedIds.Contains(r.Id) && (Queue == "rejected" ? (r.Status == "rejected" || r.Status == "resubmit") : r.Status == Queue)
+                orderby r.Id descending select new Item(r.Id, ((u.FirstName ?? "") + " " + (u.LastName ?? "")).Trim(), r.Status, r.IdLast4, r.CreatedAt, r.Certification != null, r.SupportingDocument != null, !db.IdentityRequests.Any(newer => newer.UserId == r.UserId && newer.Id > r.Id))).Take(100).ToListAsync(ct);
+        }
         catch (MySqlConnector.MySqlException ex) when (ex.Number == 1146 && !availability.Enabled)
         { Notice = "No verification requests have been set up. Document submissions and review are paused until secure document storage is configured."; }
         catch (Exception ex) when (ex is MySqlConnector.MySqlException or InvalidOperationException) { DatabaseUnavailable = true; Notice = "Verification requests could not be loaded. Please check the database setup and try again."; }
@@ -66,6 +78,43 @@ public class AdminIdentityModel(ApplicationDbContext db, IDataProtectionProvider
         }
         return Page();
     }
+    public async Task<IActionResult> OnPostListAsync(long id, string? action, CancellationToken ct)
+    {
+        if (AdminId <= 0) return Challenge();
+        if (action is not ("archive" or "restore")) return BadRequest();
+        var destination = action == "restore" ? "archived" : "rejected";
+        try {
+            var ownerId = await db.IdentityRequests.Where(r => r.Id == id).Select(r => (int?)r.UserId).SingleOrDefaultAsync(ct);
+            if (ownerId is null) return NotFound();
+            await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.RepeatableRead, ct);
+            await db.Users.FromSqlInterpolated($"SELECT * FROM tbl_user WHERE Id = {ownerId.Value} FOR UPDATE").AsNoTracking().ToListAsync(ct);
+            var request = (await db.IdentityRequests.FromSqlInterpolated($"SELECT * FROM identity_requests WHERE Id = {id} FOR UPDATE").AsNoTracking().ToListAsync(ct)).SingleOrDefault();
+            if (request is null) return NotFound();
+            if (action == "archive" && !IdentityRequestList.CanArchive(request.Status)) {
+                Notice = "Pending requests must be reviewed before removing them from the list.";
+                return RedirectToPage(new { embedded = Embedded, queue = "pending" });
+            }
+            if (action == "archive" && request.Status == "approved") destination = "approved";
+            var key = IdentityRequestList.Key(id);
+            var last = await db.AccountModerationActions.Where(a => a.Reason == key &&
+                (a.Action == IdentityRequestList.ArchiveAction || a.Action == IdentityRequestList.RestoreAction))
+                .OrderByDescending(a => a.Id).Select(a => a.Action).FirstOrDefaultAsync(ct);
+            var next = action == "archive" ? IdentityRequestList.ArchiveAction : IdentityRequestList.RestoreAction;
+            if (last != next && (action == "archive" || last == IdentityRequestList.ArchiveAction)) {
+                var now = DateTime.UtcNow;
+                db.AccountModerationActions.Add(new AccountModerationAction { UserId = request.UserId, AdminId = AdminId,
+                    Action = next, Reason = key, CreatedAt = now, ReadAt = now });
+                await db.SaveChangesAsync(ct);
+            }
+            await tx.CommitAsync(ct);
+            Notice = action == "archive" ? "Request removed from this list. Find it in Archived. Verification status is unchanged."
+                : "Request restored to its review list. Verification status is unchanged.";
+        } catch (Exception ex) when (ex is MySqlConnector.MySqlException or DbUpdateException or InvalidOperationException) {
+            Notice = "Could not update the request list. Please try again.";
+        }
+        return RedirectToPage(new { embedded = Embedded, queue = destination });
+    }
+
     public async Task<IActionResult> OnPostReviewAsync(long id, string? decision, string? note, bool matchConfirmed, bool faceVisibleConfirmed, bool documentConfirmed, bool movementConfirmed, string? numberOnDocument, string? typeOnDocument, CancellationToken ct)
     {
         IActionResult Result(bool success, string message, int statusCode = 422)

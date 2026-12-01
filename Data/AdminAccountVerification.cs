@@ -28,6 +28,7 @@ public static class AdminAccountVerification
     public static string ActionLabel(string action) => action switch {
         "email-verify" => "Email verified by admin", "email-unverify" => "Email re-verification required",
         "id-verify" => "Identity verified by admin", "id-unverify" => "Identity re-verification required",
+        "id-archive" => "Identity request removed from list", "id-restore" => "Identity request restored to list",
         "warn" => "Warning", "restrict" => "Restricted", "suspend" => "Suspended (legacy)", "offense" => "Confirmed offense", "restore" => "Penalty lifted", _ => "Account updated"
     };
     public static async Task<AccountVerificationState> ReadAsync(ApplicationDbContext db, AppUser user, CancellationToken ct)
