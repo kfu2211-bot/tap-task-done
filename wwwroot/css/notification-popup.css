@@ -155,3 +155,17 @@ html[data-theme="dark"] body :is(.sidebar, .mytasks-sidebar) a .sidebar-unread-b
     outline: 2px solid var(--signin-alert-accent, #18765b);
     outline-offset: 2px;
 }
+
+/* Keep mobile notices visible below the header; desktop stays bottom-right. */
+@media (max-width: 700px) {
+    .live-update-toast {
+        top: calc(80px + env(safe-area-inset-top, 0px));
+        bottom: auto;
+        left: max(12px, env(safe-area-inset-left, 0px));
+        right: max(12px, env(safe-area-inset-right, 0px));
+        width: auto;
+        max-width: none;
+        max-height: calc(100dvh - 96px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+        overflow-y: auto;
+    }
+}

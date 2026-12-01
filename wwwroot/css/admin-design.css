@@ -72,3 +72,11 @@ html[data-theme="dark"] .admin-shell .admin-topbar { box-shadow: 0 1px 0 #385448
 }
 html[data-theme="dark"] .admin-report-toast { background: #20342b; color: #eaf5ed; border-color: #526c5f; }
 html[data-theme="dark"] .admin-report-toast button { background: #30483c; }
+@media (max-width: 700px) {
+    .admin-report-toast {
+        inset: calc(80px + env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) auto max(12px, env(safe-area-inset-left, 0px));
+        width: auto;
+        max-height: calc(100dvh - 96px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+        overflow-y: auto;
+    }
+}
