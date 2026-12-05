@@ -205,7 +205,7 @@ public class BookingRequestsModel(ApplicationDbContext db, ILogger<BookingReques
             { Notice = JobAcceptanceRules.Message; return RedirectToPage("/MyJobs", new { view = "requests" }); }
             if (!JobTypes.ValidSchedule(task.JobType, task.ScheduleText, task.WorkEndUtc))
             { Notice = JobTypes.IncompleteScheduleMessage; return RedirectToPage("/MyJobs", new { view = "requests" }); }
-            if (await JobTypes.ConflictsAsync(db, UserId, task.Id, task.ScheduleText, task.WorkEndUtc, ct))
+            if (await JobTypes.ConflictsAsync(db, UserId, task.Id, task.ScheduleText, task.WorkEndUtc, ct, lockSchedule: true))
             { Notice = "This booking overlaps another accepted job. Discuss a different schedule with the client."; return RedirectToPage("/MyJobs", new { view = "requests" }); }
             booking.Status = "accepted"; task.Status = "assigned";
             await AgreementRules.ConversationAsync(db, task.Id, UserId, ct);

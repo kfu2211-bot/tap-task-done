@@ -27,13 +27,21 @@ public static class JobTypes
             : endUtc.Value.AddHours(8).Date == start.Value.AddHours(8).Date;
     }
     public static bool Overlaps(DateTime start, DateTime end, DateTime otherStart, DateTime otherEnd) => start < otherEnd && otherStart < end;
-    public static async Task<bool> ConflictsAsync(ApplicationDbContext db, int freelancerId, long taskId, string schedule, DateTime? endUtc, CancellationToken ct)
+    public static readonly string[] ReservedStates = ["assigned", "scheduled", "active", "on-the-way", "arrived", "in-progress", "awaiting-confirmation", "disputed"];
+    public static IQueryable<MarketplaceTask> ReservedJobs(ApplicationDbContext db, int freelancerId, long taskId) =>
+        db.MarketplaceTasks.AsNoTracking().Where(t => t.Id != taskId && ReservedStates.Contains(t.Status) &&
+            (db.MarketplaceOffers.Any(o => o.TaskId == t.Id && o.FreelancerId == freelancerId && o.Status == "accepted") ||
+             db.MarketplaceBookings.Any(b => b.TaskId == t.Id && b.FreelancerId == freelancerId && b.Status == "accepted")));
+    public static async Task<bool> ConflictsAsync(ApplicationDbContext db, int freelancerId, long taskId, string schedule, DateTime? endUtc, CancellationToken ct, bool lockSchedule = false)
     {
+        if (lockSchedule) {
+            if (db.Database.CurrentTransaction is null) throw new InvalidOperationException("Schedule acceptance requires a transaction.");
+            // A stable account row serializes concurrent acceptances of different tasks.
+            await db.Users.FromSqlInterpolated($"SELECT * FROM tbl_user WHERE Id = {freelancerId} FOR UPDATE").AsNoTracking().ToListAsync(ct);
+        }
         var start = TaskSchedule.StartUtc(schedule);
-        if (start is null || endUtc is null) return true; // Incomplete periods cannot be declared conflict-free.
-        var jobs = await db.MarketplaceTasks.AsNoTracking().Where(t => t.Id != taskId &&
-            (t.Status == "assigned" || t.Status == "on-the-way" || t.Status == "arrived" || t.Status == "in-progress" || t.Status == "awaiting-confirmation") &&
-            db.MarketplaceOffers.Any(o => o.TaskId == t.Id && o.FreelancerId == freelancerId && o.Status == "accepted"))
+        if (start is null || endUtc is null || endUtc <= start) return true;
+        var jobs = await ReservedJobs(db, freelancerId, taskId)
             .Select(t => new { t.ScheduleText, t.WorkEndUtc }).ToListAsync(ct);
         return jobs.Any(job => TaskSchedule.StartUtc(job.ScheduleText) is not DateTime otherStart || job.WorkEndUtc is not DateTime otherEnd || Overlaps(start.Value, endUtc.Value, otherStart, otherEnd));
     }

@@ -96,5 +96,32 @@
     const messages = section.querySelector('.thread-messages');
     if (messages) messages.scrollTop = messages.scrollHeight;
     setInterval(updateConversation, 5000);
+    section.addEventListener('submit', async event => {
+        const form = event.target.closest('.thread-form');
+        if (!form) return;
+        event.preventDefault();
+        if (form.dataset.sending) return;
+        const input = form.querySelector('[name=body]'), button = form.querySelector('button[type=submit]');
+        if (!input.value.trim()) return;
+        const draft = input.value;
+        let feedback = form.parentElement.querySelector('[data-send-feedback]');
+        if (!feedback) { feedback = document.createElement('p'); feedback.dataset.sendFeedback = ''; feedback.setAttribute('role', 'status'); form.after(feedback); }
+        const t = text => window.ttsTranslate?.(text) || text;
+        form.dataset.sending = 'true'; button.disabled = true;
+        feedback.textContent = t('Sending…');
+        let sent = false;
+        try {
+            const response = await fetch(form.getAttribute('action'), { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json' }, credentials: 'same-origin', signal: AbortSignal.timeout(20000) });
+            if (response.redirected || !response.headers.get('content-type')?.includes('application/json')) throw new Error('Your session may have expired. Sign in again before sending.');
+            const result = await response.json();
+            if (!response.ok || !result.success) throw new Error(result.message || 'Message could not be sent. Please try again.');
+            sent = true; if (input.value === draft) input.value = '';
+            feedback.textContent = t('Message sent.'); await updateConversation();
+        } catch (error) { feedback.textContent = t(error.name === 'TimeoutError' ? 'Sending timed out. Check the conversation before retrying.' : error.message); }
+        finally {
+            if (sent) await new Promise(resolve => setTimeout(resolve, 2000));
+            delete form.dataset.sending; button.disabled = false; input.focus();
+        }
+    });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) updateConversation(); });
 })();

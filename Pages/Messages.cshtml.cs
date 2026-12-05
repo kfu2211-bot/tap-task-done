@@ -160,9 +160,14 @@ public class MessagesModel(ApplicationDbContext db, ILogger<MessagesModel> logge
     }
     public async Task<IActionResult> OnPostSendAsync(long taskId, string? body, CancellationToken ct, long? conversationId = null)
     {
+        bool json = Request.Headers.Accept.ToString().Contains("application/json", StringComparison.OrdinalIgnoreCase);
+        IActionResult Result(bool success, string text, int status = 422) {
+            if (json) return new JsonResult(new { success, message = text }) { StatusCode = success ? 200 : status };
+            Notice = text; return RedirectToPage(new { conversationId });
+        }
         if (UserId <= 0) return Challenge(); body = (body ?? "").Trim();
         if (!conversationId.HasValue) return NotFound();
-        if (!ModelState.IsValid || body.Length is < 1 or > 2000) { Notice = "Enter a message of up to 2,000 characters."; return RedirectToPage(new { conversationId }); }
+        if (!ModelState.IsValid || body.Length is < 1 or > 2000) { return Result(false, "Enter a message of up to 2,000 characters."); }
         var thread = await (from c in ConversationAccess.VisibleTo(db, UserId).AsNoTracking() join t in db.MarketplaceTasks.AsNoTracking() on c.TaskId equals t.Id where c.Id == conversationId && t.Id == taskId && (t.ClientId == UserId || c.FreelancerId == UserId) select new { c, t }).SingleOrDefaultAsync(ct);
         if (thread is null) return NotFound();
         await using var tx = await db.Database.BeginTransactionAsync(AppTransactions.Isolation, ct);
@@ -170,14 +175,19 @@ public class MessagesModel(ApplicationDbContext db, ILogger<MessagesModel> logge
         var locked = await db.MarketplaceTasks.FromSqlInterpolated($"SELECT * FROM marketplace_tasks WHERE Id = {taskId} FOR UPDATE").AsNoTracking().ToListAsync(ct);
         bool assigned = await db.MarketplaceOffers.AnyAsync(o => o.TaskId == taskId && o.FreelancerId == thread.c.FreelancerId && o.Status == "accepted", ct);
         bool pending = await db.MarketplaceBookings.AnyAsync(b => b.TaskId == taskId && b.FreelancerId == thread.c.FreelancerId && b.Status == "pending", ct);
-        if (!MaySend(locked.Single().Status, assigned, pending, locked.Single().IsPrivate) || await ModerationGuard.IsSuspendedAsync(db, UserId, ct)) { Notice = "This conversation is archived or your account is suspended."; return RedirectToPage(new { conversationId }); }
+        if (!MaySend(locked.Single().Status, assigned, pending, locked.Single().IsPrivate) || await ModerationGuard.IsSuspendedAsync(db, UserId, ct)) { return Result(false, "This conversation is archived or your account is suspended."); }
+        var now = DateTime.UtcNow;
+        var recent = await db.MarketplaceMessages.AsNoTracking().Where(m => m.SenderId == UserId && m.CreatedAt >= now.AddMinutes(-2))
+            .OrderByDescending(m => m.Id).Take(100).ToListAsync(ct);
+        var blocked = MessageSendRules.Rejection(recent, body, conversationId.Value, now);
+        if (blocked is not null) return Result(false, blocked, 429);
         try
         {
             db.Add(new MarketplaceMessage { TaskId = taskId, ConversationId = conversationId, SenderId = UserId, Body = body, CreatedAt = DateTime.UtcNow });
             var notice = MarketplaceNotification.Create(thread.t.ClientId == UserId ? thread.c.FreelancerId : thread.t.ClientId, taskId, "message", "You have a new private message about your task."); notice.ConversationId = conversationId; db.Add(notice);
             await db.SaveChangesAsync(ct); await tx.CommitAsync(ct);
+            return Result(true, "Message sent.");
         }
-        catch (Exception ex) when (ex is DbUpdateException or MySqlConnector.MySqlException) { logger.LogWarning(ex, "Unable to send private message"); Notice = "Message could not be sent. Please try again."; }
-        return RedirectToPage(new { conversationId });
+        catch (Exception ex) when (ex is DbUpdateException or MySqlConnector.MySqlException) { logger.LogWarning(ex, "Unable to send private message"); return Result(false, "Message could not be sent. Please try again.", 503); }
     }
 }

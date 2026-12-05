@@ -130,16 +130,16 @@ public class AdminIdentityModel(ApplicationDbContext db, IDataProtectionProvider
         if (decision == "approved" && !await db.IdentityResources.AnyAsync(x => x.IdentityRequestId == id && x.Kind == "selfie", ct)) { return Result(false, "This request has no selfie. Request a new submission with a selfie before approving."); }
         if (decision == "approved")
         {
-            if (!documentConfirmed || !movementConfirmed || !IdentityDocumentTypes.ValidNumber(numberOnDocument) || !IdentityDocumentTypes.Supports(typeOnDocument))
-            { return Result(false, "Read the ID type and full number from the document and confirm document and movement checks before approving."); }
+            if (!documentConfirmed || !movementConfirmed || !IdentityDocumentTypes.ValidLastFour(numberOnDocument) || !IdentityDocumentTypes.Supports(typeOnDocument))
+            { return Result(false, "Read the ID type and last 4 digits from the document and confirm document and movement checks before approving."); }
             var evidence = await db.IdentityResources.AsNoTracking().Where(x => x.IdentityRequestId == id &&
                 (x.Kind == "id" || x.Kind == "id-number" || x.Kind == "document-type" || x.Kind == "capture-sequence" || x.Kind.StartsWith("capture-"))).ToListAsync(ct);
             var protector = protection.CreateProtector("tts.identity.documents.v1");
             try
             {
                 string? ReadText(string kind) => evidence.FirstOrDefault(x => x.Kind == kind) is { } resource ? System.Text.Encoding.UTF8.GetString(protector.Unprotect(resource.EncryptedData)) : null;
-                if (ReadText("id-number") != IdentityDocumentTypes.NormalizeNumber(numberOnDocument!) || ReadText("document-type") != typeOnDocument)
-                { return Result(false, "The ID type or number read from the document does not match the submission. Request correction or reject the request."); }
+                if (!IdentityDocumentTypes.MatchesLastFour(ReadText("id-number"), numberOnDocument) || ReadText("document-type") != typeOnDocument)
+                { return Result(false, "The ID type or last 4 digits do not match the submission. Check the document again before approving."); }
                 var steps = System.Text.Json.JsonSerializer.Deserialize<string[]>(ReadText("capture-sequence") ?? "[]");
                 if (steps?.Length is not (4 or 5) || !evidence.Any(x => x.Kind == "id") || Enumerable.Range(0, steps.Length).Any(i => !evidence.Any(x => x.Kind == $"capture-{i}")))
                 { return Result(false, "Complete camera evidence is unavailable. Request a new submission before approving."); }

@@ -21,9 +21,9 @@
             const file = input.files[0];
             clear(false);
             if (!file) return;
-            if (!['video/mp4', 'video/webm'].includes(file.type) || file.size > 10 * 1024 * 1024) {
+            if (!(file.type.startsWith('video/') || /\.(mp4|mov|m4v|webm)$/i.test(file.name)) || file.size > 200 * 1024 * 1024) {
                 clear();
-                feedback.textContent = 'Choose an MP4 or WebM video up to 10 MB.';
+                feedback.textContent = window.ttsTranslate?.('Choose a video up to 5 minutes and 200 MB.') || 'Choose a video up to 5 minutes and 200 MB.';
                 feedback.hidden = false;
                 return;
             }
@@ -35,11 +35,21 @@
             preview.hidden = false;
         });
         video.addEventListener('error', () => {
-            clear();
-            feedback.textContent = 'This video cannot be previewed in this browser. Choose another MP4 or WebM video.';
+            feedback.textContent = window.ttsTranslate?.('Preview is unavailable in this browser. You can still upload this video; the server will check and convert it.') || 'Preview is unavailable in this browser. You can still upload this video; the server will check and convert it.';
             feedback.hidden = false;
         });
+        video.addEventListener('loadedmetadata', () => {
+            if (Number.isFinite(video.duration) && video.duration > 300.5) {
+                clear(); feedback.textContent = window.ttsTranslate?.('Choose a readable video no longer than 5 minutes.') || 'Choose a readable video no longer than 5 minutes.';
+                feedback.hidden = false;
+            }
+        });
         root.querySelector('[data-upload-remove]').addEventListener('click', () => { clear(); input.focus(); });
+        input.form?.addEventListener('submit', event => {
+            if (event.defaultPrevented || !input.files.length) return;
+            feedback.textContent = window.ttsTranslate?.('Uploading and processing video. Keep this page open until submission finishes.') || 'Uploading and processing video. Keep this page open until submission finishes.';
+            feedback.hidden = false;
+        });
         window.addEventListener('pagehide', () => { if (url) URL.revokeObjectURL(url); });
     });
 })();

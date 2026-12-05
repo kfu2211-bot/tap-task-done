@@ -19,4 +19,7 @@ public static class IdentityDocumentTypes
     public static string NormalizeNumber(string value) => value.Trim().Replace(" ", "").Replace("-", "").ToUpperInvariant();
     public static bool ValidNumber(string? value) => value is not null && value.Length <= 50 &&
         NormalizeNumber(value) is { Length: >= 4 and <= 32 } normalized && normalized.All(c => c is >= 'A' and <= 'Z' or >= '0' and <= '9');
+    public static bool ValidLastFour(string? value) => value?.Trim() is { Length: 4 } digits && digits.All(c => c is >= '0' and <= '9');
+    public static bool MatchesLastFour(string? storedNumber, string? entered) => ValidLastFour(entered) &&
+        storedNumber is not null && NormalizeNumber(storedNumber).EndsWith(entered!.Trim(), StringComparison.Ordinal);
 }

@@ -9,7 +9,8 @@ using tts.Data;
 namespace tts.Pages;
 
 [Authorize]
-[RequestSizeLimit(12 * 1024 * 1024)]
+[RequestSizeLimit(210L * 1024 * 1024)]
+[RequestFormLimits(MultipartBodyLengthLimit = 210L * 1024 * 1024)]
 public class TrackingModel(ApplicationDbContext db, ILogger<TrackingModel> logger) : PageModel
 {
     public async Task<IActionResult> OnPostPlanAsync(long id, int version, CancellationToken ct)
@@ -83,16 +84,17 @@ public class TrackingModel(ApplicationDbContext db, ILogger<TrackingModel> logge
         byte[]? encrypted = null; string? type = null;
         if (video is { Length: > 0 })
         {
-            if (action != "finish" || video.Length > CompletionMedia.MaxBytes) { Notice = "Choose an MP4 or WebM completion video up to 10 MB."; return RedirectToPage(new { taskId = id }); }
-            using var memory = new MemoryStream();
-            await using var stream = video.OpenReadStream();
-            await stream.CopyToAsync(memory, ct);
-            type = CompletionMedia.VideoType(memory.ToArray());
-            if (type is null) { Notice = "Choose a valid MP4 or WebM completion video."; return RedirectToPage(new { taskId = id }); }
+            if (!await db.MarketplaceTasks.AsNoTracking().AnyAsync(t => t.Id == id && t.Status == "in-progress" &&
+                db.MarketplaceOffers.Any(o => o.TaskId == t.Id && o.FreelancerId == UserId && o.Status == "accepted"), ct)) return NotFound();
+            if (action != "finish" || video.Length > CompletionVideoProcessor.MaxUploadBytes) { Notice = "Choose a video up to 5 minutes and 200 MB."; return RedirectToPage(new { taskId = id }); }
             var environment = HttpContext.RequestServices.GetRequiredService<IWebHostEnvironment>();
             if (!environment.IsDevelopment() && !HttpContext.RequestServices.GetRequiredService<IdentityVerificationAvailability>().Enabled)
-            { Notice = "Secure video storage is not configured. Submit a completion note or try again later."; return RedirectToPage(new { taskId = id }); }
-            encrypted = PhotoProtector(id).Protect(memory.ToArray());
+            { Notice = "Secure video storage is not configured. Finish without a video or try again later."; return RedirectToPage(new { taskId = id }); }
+            byte[] converted;
+            try { converted = await CompletionVideoProcessor.ConvertAsync(video, ct); }
+            catch (CompletionVideoProcessor.VideoException ex) { Notice = ex.Message; return RedirectToPage(new { taskId = id }); }
+            type = "video/mp4";
+            encrypted = PhotoProtector(id).Protect(converted);
         }
         try
         {

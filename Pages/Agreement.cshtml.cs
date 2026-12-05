@@ -80,7 +80,7 @@ public class AgreementModel(ApplicationDbContext db, IWebHostEnvironment environ
             if (!TaskSchedule.SameStart(latest.ScheduleText, locked.Value.Task.ScheduleText) && TaskSchedule.StartUtc(latest.ScheduleText) <= DateTime.UtcNow)
             { Notice = "The proposed schedule has already passed. Request a future schedule before confirming."; return RedirectToPage("/Tracking", new { taskId }); }
             if (latest.JobType is not null && (!JobTypes.ValidSchedule(latest.JobType, latest.ScheduleText, latest.WorkEndUtc, requireEnd: true) ||
-                await JobTypes.ConflictsAsync(db, locked.Value.Freelancer, taskId, latest.ScheduleText, latest.WorkEndUtc, ct)))
+                await JobTypes.ConflictsAsync(db, locked.Value.Freelancer, taskId, latest.ScheduleText, latest.WorkEndUtc, ct, lockSchedule: true)))
             { Notice = "The schedule is incomplete, invalid, or overlaps another accepted job. Request corrected work details before confirming."; return RedirectToPage("/Tracking", new { taskId }); }
             if (UserId == locked.Value.Task.ClientId) latest.ClientConfirmedAtUtc ??= DateTime.UtcNow;
             else latest.FreelancerConfirmedAtUtc ??= DateTime.UtcNow;

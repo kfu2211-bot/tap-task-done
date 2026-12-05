@@ -376,7 +376,7 @@ public sealed class MarketTasksModel(ApplicationDbContext db, IWebHostEnvironmen
         { Notice = "This freelancer must finish their ongoing Long Job or Multi-Day Job before another offer can be accepted."; return RedirectToPage(); }
         if (!JobTypes.ValidSchedule(task.JobType, task.ScheduleText, task.WorkEndUtc))
         { Notice = JobTypes.IncompleteScheduleMessage; return RedirectToPage(); }
-        if (await JobTypes.ConflictsAsync(db, offer.FreelancerId, task.Id, task.ScheduleText, task.WorkEndUtc, ct))
+        if (await JobTypes.ConflictsAsync(db, offer.FreelancerId, task.Id, task.ScheduleText, task.WorkEndUtc, ct, lockSchedule: true))
         { Notice = "This work schedule overlaps another accepted job for the freelancer. Agree on a different schedule first."; return RedirectToPage(); }
         task.Status = "assigned"; offer.Status = "accepted";
         await AgreementRules.ConversationAsync(db, task.Id, offer.FreelancerId, ct);
